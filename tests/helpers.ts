@@ -1,4 +1,4 @@
-import type { Rng } from '../src/schedule';
+import type { Drop, DropSource, Rng } from '../src/schedule';
 
 /** mulberry32 */
 export function seeded(seed: number): Rng {
@@ -8,5 +8,17 @@ export function seeded(seed: number): Rng {
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function drop(id: number, column: number, landAt: number): Drop {
+  return { id, column, spawnAt: landAt - 1, landAt };
+}
+
+/** 渡した順に返し、尽きたら永遠に落ちてこない */
+export function fixed(drops: Drop[]): DropSource {
+  let i = 0;
+  return {
+    next: () => drops[i++] ?? { id: i, column: 0, spawnAt: Infinity, landAt: Infinity },
   };
 }
