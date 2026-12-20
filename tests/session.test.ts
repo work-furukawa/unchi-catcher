@@ -157,3 +157,16 @@ test('猶予中に滑り込んで拾った点も、その場で保存する', ()
   s.moveTo(0);
   expect([s.game!.score, store.best('easy')]).toEqual([1, 1]);
 });
+
+test('「難易度選択へ」の連打で、意図しない難易度が始まらない', () => {
+  const s = make([]);
+  s.start('easy');
+  s.pause();
+  s.quit();
+  run(s, 0.2);
+  s.start('hell');
+  expect(s.phase).toBe('title');
+  run(s, 0.3);
+  s.start('hell');
+  expect(s.phase).toBe('playing');
+});

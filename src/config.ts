@@ -10,10 +10,10 @@ export const TUNING = {
   maxMisses: 3,
   maxFrame: 0.05,
   endingSeconds: 0.8,
-  resultGuard: 0.4,
+  tapGuard: 0.4,
   countdownSeconds: 3,
   slideStepMaxPx: 48,
-  keyRepeat: 0.08,
+  keyRepeat: 0.05,
   keyRepeatDelay: 0.18,
   sweeperTween: 0.08,
 } as const;

@@ -43,3 +43,24 @@ test.each(broken)('%s環境でも、開いている間は記録を保つ', (_nam
   s.saveBest('easy', 3);
   expect(s.best('easy')).toBe(3);
 });
+
+test('別のタブで保存された記録や設定を消さない', () => {
+  const b = memory();
+  const oldTab = createStore(() => b);
+  const newTab = createStore(() => b);
+  newTab.saveBest('hard', 87);
+  newTab.saveBest('easy', 9);
+  newTab.hintSeen = true;
+  oldTab.saveBest('easy', 5);
+  oldTab.soundOn = true;
+  const r = createStore(() => b);
+  expect([r.best('hard'), r.best('easy'), r.hintSeen, r.soundOn]).toEqual([87, 9, true, true]);
+});
+
+test('読めても書けない環境で、変えた設定が元に戻らない', () => {
+  const raw = '{"best":{},"soundOn":false,"hintSeen":false}';
+  const s = createStore(() => ({ getItem: () => raw, setItem: () => { throw new Error('quota'); } }));
+  s.soundOn = true;
+  s.saveBest('easy', 3);
+  expect([s.soundOn, s.best('easy')]).toEqual([true, 3]);
+});

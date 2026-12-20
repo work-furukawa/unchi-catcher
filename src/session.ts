@@ -10,7 +10,7 @@ export type SessionEvent = GameEvent | { type: 'newBest' };
 export class Session {
   #phase: Phase = 'title';
   /** 今の画面になってからの秒数 */
-  #elapsed = 0;
+  #elapsed = Infinity;
   #difficulty: Difficulty | null = null;
   #game: Game | null = null;
   #isNewBest = false;
@@ -31,12 +31,13 @@ export class Session {
     return this.#phase === 'countdown' ? Math.ceil(TUNING.countdownSeconds - this.#elapsed) : 0;
   }
   get resultReady() {
-    return this.#phase === 'result' && this.#elapsed >= TUNING.resultGuard;
+    return this.#phase === 'result' && this.#elapsed >= TUNING.tapGuard;
   }
   get showHint() { return this.#phase === 'playing' && !this.#store.hintSeen; }
 
   start(d: Difficulty): void {
-    if (this.#phase === 'title') this.#begin(d);
+    // 戻った直後の連打で、同じ位置にある難易度が始まるのを防ぐ（最初の表示では待たない）
+    if (this.#phase === 'title' && this.#elapsed >= TUNING.tapGuard) this.#begin(d);
   }
 
   restart(): void {

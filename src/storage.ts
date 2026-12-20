@@ -44,11 +44,27 @@ export function createStore(open: () => Backend): Store {
     // 読めない記録は「記録なし」として扱う
   }
 
-  const save = () => {
+  let writable = true;
+
+  /** 別のタブが保存した内容を消さないよう、最新の内容に変更を重ねて書く */
+  const save = (change: (latest: Data) => void) => {
+    const { best } = data;
+    try {
+      const raw = writable && backend ? backend.getItem(KEY) : null;
+      if (raw !== null) data = parse(raw);
+    } catch {
+      // 読めなければ手元の内容を使う
+    }
+    for (const { id } of DIFFICULTIES) {
+      const score = Math.max(best[id] ?? -1, data.best[id] ?? -1);
+      if (score >= 0) data.best[id] = score;
+    }
+    change(data);
     try {
       backend?.setItem(KEY, JSON.stringify(data));
     } catch {
       // 保存できなくてもゲームは続ける
+      writable = false;
     }
   };
 
@@ -56,12 +72,11 @@ export function createStore(open: () => Backend): Store {
     best: d => data.best[d] ?? null,
     saveBest(d, score) {
       if (score <= (data.best[d] ?? -1)) return;
-      data.best[d] = score;
-      save();
+      save(latest => { latest.best[d] = Math.max(score, latest.best[d] ?? -1); });
     },
     get soundOn() { return data.soundOn; },
-    set soundOn(on) { data.soundOn = on; save(); },
+    set soundOn(on) { save(latest => { latest.soundOn = on; }); },
     get hintSeen() { return data.hintSeen; },
-    set hintSeen(seen) { data.hintSeen = seen; save(); },
+    set hintSeen(seen) { save(latest => { latest.hintSeen = seen; }); },
   };
 }

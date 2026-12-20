@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { TUNING } from '../src/config';
 import { columnAt, KeyRepeater, SlideTracker } from '../src/input';
 
 test('1列の距離は列幅と48pxの小さいほう', () => {
@@ -61,13 +62,13 @@ test('スライド中に列幅が変わっても列は変わらない', () => {
   expect(s.move(1, 152, 4)).toBe(5);
 });
 
-test('キーは1回で1列、押し続けると0.18秒後から0.08秒ごと', () => {
+test('キーは1回で1列、押し続けると0.18秒後から0.05秒ごと', () => {
   const k = new KeyRepeater();
   expect(k.press(1, 0)).toBe(1);
   expect(k.press(1, 0.05)).toBe(0);
   expect(k.take(0.17)).toBe(0);
   expect(k.take(0.181)).toBe(1);
-  expect(k.take(0.262)).toBe(1);
+  expect(k.take(0.231)).toBe(1);
   k.release(1);
   expect(k.take(1)).toBe(0);
 });
@@ -89,4 +90,15 @@ test('reset すると押しっぱなしを忘れる', () => {
 
 test('マウス位置の列', () => {
   expect([-5, 0, 99, 100, 299, 400].map(x => columnAt(x, 0, 300, 3))).toEqual([0, 0, 0, 1, 2, 2]);
+});
+
+test('キーの長押しでも、落とし方の制御が保証する時間内に端まで届く', () => {
+  const { reach, catchGrace } = TUNING;
+  for (let distance = 1; distance <= 9; distance++) {
+    const k = new KeyRepeater();
+    let moved = k.press(1, 0);
+    let t = 0;
+    while (moved < distance) moved += k.take((t += 0.001));
+    expect(t, `${distance}列`).toBeLessThanOrEqual(reach.base + reach.perColumn * distance + catchGrace);
+  }
 });
