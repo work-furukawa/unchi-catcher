@@ -61,7 +61,7 @@ function run(sprites: Sprites): void {
     },
   });
 
-  let look: Look;
+  let look = decideLook(store.choice, null, Math.random);
 
   function wear(next: Look): void {
     look = next;
@@ -76,7 +76,7 @@ function run(sprites: Sprites): void {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bands[0]!.color);
     Object.assign(app.dataset, look);
   }
-  wear(decideLook(store.choice, null, Math.random));
+  wear(look);
 
   let view = fitStage(1, 1);
   let game: Game | null = null;
@@ -220,5 +220,7 @@ function run(sprites: Sprites): void {
 
   new ResizeObserver(resize).observe(app);
   resize();
+  // 最初のフレームまでの間に、ほかの画面のボタンが押せてしまわないようにする
+  screens.update(session, store, look);
   requestAnimationFrame(frame);
 }

@@ -90,13 +90,12 @@ test('Escで設定からタイトルへ戻る', async ({ page }) => {
 });
 
 test('背景に合わせて文字の色が変わる', async ({ page }) => {
-  const color = () => page.locator('h1').evaluate(e => getComputedStyle(e).color);
-  const before = await color();
+  await expect(page.locator('h1')).toHaveCSS('color', 'rgb(49, 84, 75)');
   await button(page, '設定').click();
   await pick(page, '背景', '夕日と海岸');
   await button(page, 'もどる').click();
-  expect(before).toBe('rgb(49, 84, 75)');
-  expect(await color()).toBe('rgb(107, 47, 69)');
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.locator('h1')).toHaveCSS('color', 'rgb(107, 47, 69)');
 });
 
 test('設定を開いた直後のタップでは、選んだ見た目が変わらない', async ({ page }) => {
@@ -120,6 +119,7 @@ test('設定を開いた直後のタップでは、選んだ見た目が変わ�
 test('設定を下まで動かしても、見出しの上に隙間ができない', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 600 });
   await button(page, '設定').click();
+  await expect(page.locator('.settings h2')).toBeFocused();
   await page.locator('.settings').evaluate(e => e.scrollTo(0, e.scrollHeight));
   expect((await page.locator('.settings header').boundingBox())!.y).toBe(0);
 });
@@ -146,10 +146,19 @@ test('キーボードのフォーカスが、設定の開閉で失われない',
 });
 
 test('タイトルの足場も、背景に合わせた色になる', async ({ page }) => {
-  const ledge = () => page.locator('.title-animals').evaluate(e => getComputedStyle(e).borderBottomColor);
-  const before = await ledge();
+  const ledge = page.locator('.title-animals');
+  await expect(ledge).toHaveCSS('border-bottom-color', 'rgb(217, 199, 174)');
   await button(page, '設定').click();
   await pick(page, '背景', '夕日と海岸');
   await button(page, 'もどる').click();
-  expect(await ledge()).not.toBe(before);
+  await expect(ledge).toBeVisible();
+  await expect(ledge).toHaveCSS('border-bottom-color', 'rgb(181, 127, 112)');
+});
+
+test('最初のフレームを描く前から、タイトル以外の画面は押せない', async ({ page }) => {
+  await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
+  await page.reload();
+  await expect(page.locator('.title')).toBeVisible();
+  await expect(page.locator('.settings')).toBeHidden();
+  await expect(page.locator('.dim:visible')).toHaveCount(0);
 });
