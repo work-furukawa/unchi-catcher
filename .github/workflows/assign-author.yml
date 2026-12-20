@@ -1,0 +1,25 @@
+name: PR作成者を担当者に設定
+
+# フォークからのPRでも担当者を設定できるよう pull_request_target を使う。
+# 書き込み権限を持つため、このワークフローではPRのコードを取得・実行しないこと。
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  assign:
+    name: 作成者を assignees に追加
+    # bot は担当者に設定できない
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: gh api --method POST "repos/$REPO/issues/$NUMBER/assignees" -f "assignees[]=$AUTHOR" --silent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
