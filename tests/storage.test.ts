@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { DEFAULT_CHOICE } from '../src/look';
 import { createStore, type Backend } from '../src/storage';
 import { memory } from './helpers';
 
@@ -63,4 +64,26 @@ test('読めても書けない環境で、変えた設定が元に戻らない',
   s.soundOn = true;
   s.saveBest('easy', 3);
   expect([s.soundOn, s.best('easy')]).toEqual([true, 3]);
+});
+
+test('以前の版の保存内容から、記録と設定を引き継ぐ', () => {
+  const s = createStore(() => memory('{"best":{"easy":42},"soundOn":true,"hintSeen":true}'));
+  expect([s.best('easy'), s.soundOn, s.hintSeen, s.choice]).toEqual([42, true, true, DEFAULT_CHOICE]);
+});
+
+test('選んだ見た目は、開き直しても残る', () => {
+  const b = memory();
+  createStore(() => b).choose('animal', 'panda');
+  expect(createStore(() => b).choice).toEqual({ ...DEFAULT_CHOICE, animal: 'panda' });
+});
+
+test('別のタブで記録と見た目を変えても、両方残る', () => {
+  const b = memory();
+  const one = createStore(() => b);
+  const two = createStore(() => b);
+  one.choose('back', 'beach');
+  two.saveBest('hard', 8);
+  two.choose('person', 'bob');
+  const r = createStore(() => b);
+  expect([r.best('hard'), r.choice]).toEqual([8, { person: 'bob', animal: 'cat', back: 'beach' }]);
 });

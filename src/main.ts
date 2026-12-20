@@ -1,8 +1,10 @@
 import './style.css';
+import { BACK_COLORS } from './art/backs';
 import { TUNING } from './config';
 import type { Game } from './game';
 import { columnAt, KeyRepeater, SlideTracker } from './input';
-import { fitStage, layoutFor } from './layout';
+import { fitStage, layoutFor, STAGE } from './layout';
+import { decideLook, type Look } from './look';
 import { createSchedule } from './schedule';
 import { Scene } from './scene';
 import { createScreens } from './screens';
@@ -43,7 +45,38 @@ function run(sprites: Sprites): void {
       store.soundOn = !store.soundOn;
       void sound.unlock().then(() => sound.play('catch'));
     },
+    openSettings: () => session.openSettings(),
+    closeSettings: () => session.closeSettings(),
+    choose(key, value) {
+      const reroll = value === 'random' && store.choice[key] !== 'random';
+      store.choose(key, value);
+      // 別のタブでの変更も含めて反映する。「おまかせ」は、今切り替えた項目だけ選び直す
+      const next = decideLook(store.choice, look, Math.random);
+      const keep = (k: keyof Look) => store.choice[k] === 'random' && !(k === key && reroll);
+      wear({
+        person: keep('person') ? look.person : next.person,
+        animal: keep('animal') ? look.animal : next.animal,
+        back: keep('back') ? look.back : next.back,
+      });
+    },
   });
+
+  let look = decideLook(store.choice, null, Math.random);
+
+  function wear(next: Look): void {
+    look = next;
+    const { ink, ledge, bands } = BACK_COLORS[look.back];
+    const at = (y: number) => `calc(var(--stage-top) + var(--stage-height) * ${y / STAGE.height})`;
+    const stops = bands.map((band, i) => `${band.color} ${at(bands[i - 1]?.until ?? 0)} ${at(band.until)}`);
+    const page = document.documentElement.style;
+    page.setProperty('--ink', ink);
+    page.setProperty('--ledge', ledge);
+    page.setProperty('--sky', bands[0]!.color);
+    page.setProperty('--scenery', `linear-gradient(${stops.join(', ')})`);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bands[0]!.color);
+    Object.assign(app.dataset, look);
+  }
+  wear(look);
 
   let view = fitStage(1, 1);
   let game: Game | null = null;
@@ -112,7 +145,8 @@ function run(sprites: Sprites): void {
       e.preventDefault();
       moveBy(keys.press(dir, now()));
     } else if (!e.repeat && (e.key === 'Escape' || e.key.toLowerCase() === 'p')) {
-      session.togglePause();
+      if (session.phase === 'settings') session.closeSettings();
+      else session.togglePause();
     }
   });
   window.addEventListener('keyup', e => {
@@ -162,7 +196,8 @@ function run(sprites: Sprites): void {
       if (game) {
         slide = new SlideTracker(game.columns, columnWidthPx(game.columns));
         keys.reset();
-        scene.reset(game);
+        wear(decideLook(store.choice, look, Math.random));
+        scene.reset(game, look);
       }
     }
     moveBy(keys.take(now()));
@@ -173,17 +208,19 @@ function run(sprites: Sprites): void {
     }
     for (const e of events) sound.play(e.type);
 
-    stage.hidden = session.phase === 'title';
-    if (game && session.phase !== 'title') {
+    stage.hidden = session.phase === 'title' || session.phase === 'settings';
+    if (game && !stage.hidden) {
       const moving = session.phase === 'playing' || session.phase === 'ending' || session.phase === 'result';
       const gameEvents = events.filter(e => e.type !== 'newBest');
       scene.draw(game, session.best, gameEvents, moving ? dt : 0);
     }
-    screens.update(session, store);
+    screens.update(session, store, look);
     requestAnimationFrame(frame);
   }
 
   new ResizeObserver(resize).observe(app);
   resize();
+  // 最初のフレームまでの間に、ほかの画面のボタンが押せてしまわないようにする
+  screens.update(session, store, look);
   requestAnimationFrame(frame);
 }

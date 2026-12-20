@@ -170,3 +170,43 @@ test('「難易度選択へ」の連打で、意図しない難易度が始ま�
   s.start('hell');
   expect(s.phase).toBe('playing');
 });
+
+test('設定画面はタイトルからだけ開け、設定中にゲームは始まらない', () => {
+  const s = make([]);
+  s.openSettings();
+  expect(s.phase).toBe('settings');
+  s.start('easy');
+  s.togglePause();
+  s.hide();
+  expect(s.phase).toBe('settings');
+  s.closeSettings();
+  expect(s.phase).toBe('title');
+  run(s, 0.5);
+  s.start('easy');
+  s.openSettings();
+  s.closeSettings();
+  expect(s.phase).toBe('playing');
+});
+
+test('設定から戻った直後の連打では、ゲームが始まらない', () => {
+  const s = make([]);
+  s.openSettings();
+  s.closeSettings();
+  run(s, 0.2);
+  s.start('easy');
+  expect(s.phase).toBe('title');
+});
+
+test('設定を開いた直後は、連打に備えて選択を受け付けない', () => {
+  const s = make([]);
+  s.openSettings();
+  expect(s.settingsReady).toBe(false);
+  run(s, 0.5);
+  expect(s.settingsReady).toBe(true);
+  s.closeSettings();
+  s.openSettings();
+  expect(s.phase).toBe('title');
+  run(s, 0.5);
+  s.openSettings();
+  expect(s.phase).toBe('settings');
+});

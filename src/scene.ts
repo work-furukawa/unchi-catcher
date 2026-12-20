@@ -1,10 +1,11 @@
+import { BACK_COLORS } from './art/backs';
 import { TUNING } from './config';
 import type { Game, GameEvent } from './game';
 import { columnCenter, dropY, GROUND_Y, layoutFor, STAGE } from './layout';
+import type { Look } from './look';
 import { fallTimeAt } from './schedule';
 import { SPRITE_PAD, type Sprites } from './sprites';
 
-const INK = '#31544B';
 const FONT = 'system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif';
 const MAX_DPR = 3;
 
@@ -15,7 +16,7 @@ const BOUNCE_SECONDS = 0.18;
 
 interface Baked {
   background: HTMLCanvasElement;
-  cats: HTMLCanvasElement[];
+  animals: HTMLCanvasElement[];
   poop: HTMLCanvasElement;
   missIcon: HTMLCanvasElement;
   sweeper: HTMLCanvasElement;
@@ -34,6 +35,7 @@ export class Scene {
   /** 論理座標1あたりの実際の画素数 */
   #pixels = 1;
   #columns = 0;
+  #look: Look = { person: 'farmer', animal: 'cat', back: 'wall' };
   #baked: Baked | null = null;
 
   #sweeperFrom = 0;
@@ -60,9 +62,10 @@ export class Scene {
   }
 
   /** 新しいゲームを始めるとき、前の演出を消す */
-  reset(game: Game): void {
-    if (game.columns !== this.#columns) this.#baked = null;
+  reset(game: Game, look: Look): void {
+    this.#baked = null;
     this.#columns = game.columns;
+    this.#look = look;
     this.#sweeperTo = this.#sweeperFrom = columnCenter(game.column, game.columns);
     this.#sweeperAge = this.#bounceAge = this.#shakeAge = Infinity;
     this.#plus = [];
@@ -80,7 +83,7 @@ export class Scene {
     ctx.save();
     ctx.translate(this.#shakeOffset(), 0);
     ctx.drawImage(baked.background, 0, 0, STAGE.width, STAGE.height);
-    this.#drawCats(game, baked);
+    this.#drawAnimals(game, baked);
     this.#drawDrops(game, baked);
     this.#drawFallen(baked);
     this.#drawSweeper(game, baked);
@@ -126,7 +129,7 @@ export class Scene {
     return Math.sin(this.#shakeAge * 70) * 4 * (1 - this.#shakeAge / SHAKE_SECONDS);
   }
 
-  #drawCats(game: Game, baked: Baked): void {
+  #drawAnimals(game: Game, baked: Baked): void {
     const { catSize, catTop } = layoutFor(this.#columns);
     for (let c = 0; c < this.#columns; c++) {
       const about = game.drops.some(
@@ -134,7 +137,7 @@ export class Scene {
       );
       const wiggle = about ? Math.sin(game.time * 75) * catSize * 0.045 : 0;
       const x = columnCenter(c, this.#columns) - catSize / 2 + wiggle;
-      this.#sprite(baked.cats[c % baked.cats.length]!, x, catTop, catSize, catSize);
+      this.#sprite(baked.animals[c % baked.animals.length]!, x, catTop, catSize, catSize);
     }
   }
 
@@ -190,7 +193,7 @@ export class Scene {
     ctx.lineWidth = 4;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#FFFFFF';
-    ctx.fillStyle = INK;
+    ctx.fillStyle = BACK_COLORS[this.#look.back].ink;
     for (const p of this.#plus) {
       const t = p.age / PLUS_SECONDS;
       const x = columnCenter(p.column, this.#columns);
@@ -204,7 +207,7 @@ export class Scene {
 
   #drawHud(game: Game, best: number | null, baked: Baked): void {
     const ctx = this.#ctx;
-    ctx.fillStyle = INK;
+    ctx.fillStyle = BACK_COLORS[this.#look.back].ink;
     ctx.textAlign = 'left';
     ctx.font = `700 28px ${FONT}`;
     ctx.fillText(String(game.score), 16, 36);
@@ -237,13 +240,14 @@ export class Scene {
       const padded = size * (1 + (SPRITE_PAD * 2) / 100);
       return bake(image, padded, padded);
     };
-    const { background, cats, poop, sweeper } = this.#sprites;
+    const { backs, animals, people, poop } = this.#sprites;
+    const { person, animal, back } = this.#look;
     return {
-      background: bake(background, STAGE.width, STAGE.height),
-      cats: cats.map(c => square(c, catSize)),
+      background: bake(backs[back], STAGE.width, STAGE.height),
+      animals: animals[animal].map(image => square(image, catSize)),
       poop: square(poop, poopSize),
       missIcon: square(poop, 22),
-      sweeper: square(sweeper, sweeperSize),
+      sweeper: square(people[person], sweeperSize),
     };
   }
 }
