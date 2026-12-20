@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>着せ替えのデザイン案（採用）</title>
+<style>:root{--border:#d1d1d6;--text-secondary:#666}body{font-family:system-ui,sans-serif;margin:2rem;background:#f5f5f7;color:#1d1d1f}</style></head><body>
+<style>
+  .lk { display:flex; flex-wrap:wrap; gap:2rem; align-items:flex-start; }
+  .lk figure { margin:0; }
+  .lk figcaption { font-size:.9rem; color:var(--text-secondary); margin-bottom:.5rem; }
+  .lk-phone { width:330px; height:636px; border-radius:22px; overflow:hidden; position:relative; border:1px solid var(--border); }
+  .lk-play svg { display:block; width:100%; height:100%; }
+  .lk-set { background:#EAF4F1; color:#31544B; display:flex; flex-direction:column; }
+  .lk-set header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; }
+  .lk-set header b { font-size:20px; }
+  .lk-set header span { background:#31544B; color:#fff; border-radius:10px; padding:10px 16px; font-weight:700; font-size:14px; }
+  .lk-scroll { overflow-y:auto; padding:0 16px 20px; }
+  .lk-set h4 { margin:14px 0 8px; font-size:15px; }
+  .lk-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .lk-grid.bg { grid-template-columns:repeat(3,1fr); }
+  .lk-set button { font:inherit; font-size:11px; line-height:1.25; color:inherit; padding:5px 2px 6px; border:2px solid transparent; border-radius:12px; background:#fff; cursor:pointer; min-height:48px; }
+  .lk-set button[aria-pressed="true"] { border-color:#31544B; background:#FFF6E6; font-weight:700; }
+  .lk-set button:focus-visible { outline:3px solid #31544B; outline-offset:2px; }
+  .lk-set button svg { display:block; width:50px; height:50px; margin:0 auto 2px; }
+  .lk-grid.bg button svg { width:100%; height:78px; border-radius:7px; }
+  .lk-set .any { grid-column:1/-1; min-height:44px; font-size:14px; padding:0; }
+  .lk-sheet { display:grid; grid-template-columns:repeat(8,1fr); gap:10px; max-width:900px; margin-bottom:1.5rem; }
+  .lk-sheet div { text-align:center; font-size:.8rem; background:#D6E9DF; color:#31544B; border-radius:12px; padding:8px 4px; }
+  .lk-sheet svg { width:100%; display:block; }
+  @media (max-width:800px) { .lk-sheet { grid-template-columns:repeat(4,1fr); } }
+</style>
+
+<h2>着せ替えのデザイン案</h2>
+<p class="subtitle">左の設定画面で選ぶと、右のプレイ画面に反映されます。下には全部の絵を大きく並べました。</p>
+
+<div class="lk">
+  <figure><figcaption>設定画面</figcaption>
+    <div class="lk-phone lk-set">
+      <header><b>設定</b><span>もどる</span></header>
+      <div class="lk-scroll" id="lkSet"></div>
+    </div>
+  </figure>
+  <figure><figcaption>プレイ画面　<label>列数 <select id="lkCols"><option value="3">easy 3</option><option value="4">normal 4</option><option value="5" selected>hard 5</option><option value="7">super 7</option><option value="10">hell 10</option></select></label></figcaption>
+    <div class="lk-phone lk-play"><svg id="lkPlay" viewBox="0 0 270 520" role="img" aria-label="プレイ画面の見本"></svg></div>
+  </figure>
+</div>
+
+<h3 style="margin:2rem 0 .75rem">動物</h3><div class="lk-sheet" id="lkAnimals"></div>
+<h3 style="margin:0 0 .75rem">キャラクター</h3><div class="lk-sheet" id="lkPeople"></div>
+
+<script>
+(function () {
+  const rect = (x, y, w, h, f, rx = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${rx}"/>`;
+  const circle = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+  const oval = (x, y, rx, ry, f) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}"/>`;
+  const shape = (d, f) => `<path d="${d}" fill="${f}"/>`;
+  const line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const mirror = s => s + `<g transform="matrix(-1 0 0 1 100 0)">${s}</g>`;
+  const DARK = '#3A2E2A', CREAM = '#FFF6E6', PINK = '#E58A86';
+
+  /* ---------- 動物: 100x100、足元が y=98 ---------- */
+  const body = f => shape('M28 98C18 70 28 52 50 52C72 52 82 70 72 98Z', f);
+  const legs = c => line('M40 98v-12M60 98v-12', c, 3);
+  const eyes = (y, dx, c = DARK, r = 4) => circle(50 - dx, y, r, c) + circle(50 + dx, y, r, c);
+  const animals = {
+    cat: { name: '猫', colors: [['#E8A45C', '#C97F3A', DARK], ['#6E6A73', '#4F4B55', '#FFE9A8'], [CREAM, '#E3CDAE', DARK], ['#B98B66', '#94694A', DARK], ['#3F3B45', '#2B2830', '#FFE9A8']],
+      draw: ([f, d, e]) => line('M78 88C100 84 100 60 90 54', f, 9) + body(f) +
+        shape('M20 34L18 4L40 16H60L82 4L80 34C82 54 68 62 50 62C32 62 18 54 20 34Z', f) +
+        line('M44 16v9M50 15v12M56 16v9', d, 4) + eyes(38, 13, e) + shape('M46 45H54L50 50Z', PINK) + legs(d) },
+    dog: { name: '犬', colors: [['#D9A066', '#A86F3C'], ['#F7EBD6', '#B98355'], ['#8C6A52', '#5E4433'], ['#F2F0EC', '#4A4650'], ['#C9B8A4', '#8E7B67']],
+      draw: ([f, d]) => line('M76 84C90 78 94 66 88 56', f, 9) + body(f) + oval(50, 34, 28, 27, f) +
+        mirror(shape('M30 10C12 8 6 30 12 50C14 57 25 55 27 46C28 36 28 24 34 14Z', d)) +
+        oval(50, 47, 14, 11, CREAM) + oval(50, 41, 6, 4.5, DARK) + line('M50 46v5M44 52C47 55 53 55 56 52', DARK, 2.5) +
+        shape('M47 54H53V59C53 63 47 63 47 59Z', PINK) + eyes(32, 12) + legs(d) },
+    elephant: { name: '象', colors: [['#9DB0C0', '#7C91A3'], ['#B7B2C4', '#948EA6'], ['#8FA5A0', '#6E8782'], ['#C2B8AE', '#9F9388'], ['#7F8FA6', '#627189']],
+      draw: ([f, d]) => line('M76 80C84 80 88 86 88 92', d, 4) + body(f) +
+        mirror(shape('M34 12C10 2 -2 22 4 42C8 56 26 56 34 46Z', f) + shape('M30 19C16 13 8 24 11 38C14 47 25 47 30 41Z', '#E9B9BC')) +
+        oval(50, 32, 25, 25, f) + line('M50 42C49 58 48 70 53 76C58 81 67 78 66 70', d, 16) + line('M50 40C49 58 48 70 53 76C58 81 67 78 66 70', f, 12) + line('M45 53H54M44 61H53M46 69H54', d, 2.2) +
+        mirror(line('M36 52C34 58 35 62 38 64', '#FFFFFF', 4.5)) + eyes(32, 13) + legs(d) },
+    lion: { name: 'ライオン', colors: [['#F0B95A', '#B8642E'], ['#E8C88A', '#8A5A3C'], ['#F3CC74', '#D9793A'], ['#D9A860', '#6B4A3A'], ['#F5E0B5', '#C99A5B']],
+      draw: ([f, d]) => line('M76 88C92 88 96 74 92 64', f, 6) + circle(91, 60, 7, d) + body(f) +
+        [...Array(12)].map((_, i) => circle(50 + 25 * Math.cos(i * Math.PI / 6), 35 + 25 * Math.sin(i * Math.PI / 6), 10.5, d)).join('') +
+        mirror(circle(31, 17, 7, f)) + circle(50, 36, 22, f) + oval(50, 46, 11, 8, CREAM) + shape('M45 39H55L50 45Z', DARK) +
+        line('M50 45v3M45 49C48 52 52 52 55 49', DARK, 2.2) + eyes(33, 11) + legs(d) },
+    deer: { name: '鹿', colors: [['#C68A55', '#F3DFC1'], ['#A9714A', '#EBD3B2'], ['#D9A877', '#FFF1DC'], ['#8F6246', '#E0C5A5'], ['#BF9A78', '#F7E8D2']],
+      draw: ([f, l]) => body(f) + circle(38, 70, 3, l) + circle(62, 68, 3, l) + circle(33, 82, 3, l) + circle(67, 82, 3, l) + circle(50, 74, 3, l) +
+        mirror(line('M41 24C36 18 34 10 34 2M36 14C30 14 25 10 23 4', '#7A5238', 5) + shape('M32 30C20 20 8 22 6 28C10 38 24 42 32 38Z', f) + shape('M28 31C20 26 13 26 11 29C15 34 22 36 28 35Z', l)) +
+        shape('M28 34C28 20 38 18 50 18C62 18 72 20 72 34C72 50 62 62 50 62C38 62 28 50 28 34Z', f) + oval(50, 53, 11, 9, l) + oval(50, 49, 6, 4.5, DARK) +
+        eyes(37, 13) + line('M40 98v-12M60 98v-12', '#7A5238', 3) },
+    bear: { name: '熊', colors: [['#8A5F43', '#6B4630'], ['#5B4A45', '#423431'], ['#B98A5E', '#94683F'], ['#EDE7DC', '#CFC5B4'], ['#A06A4A', '#7C4D33']],
+      draw: ([f, d]) => body(f) + mirror(circle(27, 15, 12, f) + circle(27, 15, 6, d)) + oval(50, 35, 30, 27, f) +
+        oval(50, 46, 14, 11, CREAM) + oval(50, 41, 6, 4.5, DARK) + line('M50 45v4M44 50C47 54 53 54 56 50', DARK, 2.5) +
+        eyes(31, 13) + oval(50, 78, 12, 13, d) + legs(d) },
+    panda: { name: 'パンダ', colors: [['#3F3B45'], ['#6A4B3C'], ['#4A5568'], ['#2F2C33'], ['#7A5A52']],
+      draw: ([d]) => shape('M28 98C18 70 28 52 50 52C72 52 82 70 72 98Z', d) + oval(50, 80, 15, 15, '#FFFFFF') + mirror(circle(25, 15, 12, d)) +
+        oval(50, 36, 31, 27, '#FFFFFF') + `<g>${mirror(`<ellipse cx="36" cy="36" rx="8" ry="10" transform="rotate(28 36 36)" fill="${d}"/>`)}</g>` +
+        eyes(35, 12.5, '#FFFFFF', 3) + oval(50, 47, 5.5, 4, DARK) + line('M50 50v3M45 54C48 57 52 57 55 54', DARK, 2.3) },
+    monkey: { name: '猿', colors: [['#9A6A48', '#F3CFA8'], ['#6F5244', '#E9BE98'], ['#C08A56', '#FBE0BE'], ['#7D7470', '#F0C7B0'], ['#B5654A', '#F7D3B4']],
+      draw: ([f, l]) => line('M74 88C96 90 100 68 88 64C80 62 78 72 85 74', f, 6) + body(f) + oval(50, 80, 12, 14, l) +
+        mirror(circle(19, 36, 12, f) + circle(19, 36, 7, l)) + oval(50, 33, 29, 27, f) + shape('M44 12C46 4 54 2 58 5C54 6 54 9 56 12Z', f) +
+        shape('M50 24C42 14 26 20 28 34C29 40 32 42 32 46C33 56 42 59 50 59C58 59 67 56 68 46C68 42 71 40 72 34C74 20 58 14 50 24Z', l) +
+        eyes(35, 10) + circle(47, 44, 1.6, DARK) + circle(53, 44, 1.6, DARK) + line('M42 49C46 54 54 54 58 49', DARK, 2.5) }
+  };
+
+  /* ---------- キャラクター: ちりとりの高さと足元は全員共通 ---------- */
+  const face = (o = {}) => circle(44, 43, 2.2, DARK) + circle(56, 43, 2.2, DARK) + line('M45 49C48 52 52 52 55 49', DARK, 2) + (o.cheek ? circle(40, 47, 2.6, '#F2A08F') + circle(60, 47, 2.6, '#F2A08F') : '');
+  const glasses = c => `<g fill="none" stroke="${c}" stroke-width="1.8"><circle cx="43.5" cy="43" r="4.6"/><circle cx="56.5" cy="43" r="4.6"/><path d="M48 43h4"/></g>`;
+  const person = ({ pan, skin, sleeve, back = '', hair, top, shoes = '#3F4A52', legs, cheek, extra = '' }) =>
+    shape('M6 4H94L86 22H14Z', pan) + back + line('M18 22L24 50M82 22L76 50', skin, 8) +
+    (sleeve ? line('M24 48L33 62M76 48L67 62', sleeve, 10) : '') +
+    (legs ? rect(36, 80, 10, 12, legs) + rect(54, 80, 10, 12, legs) : '') + top +
+    circle(50, 42, 15, skin) + face({ cheek }) + hair + extra + rect(33, 86, 13, 12, shoes, 4) + rect(54, 86, 13, 12, shoes, 4);
+  const torso = (f, d = 'M32 58H68L72 86H28Z') => shape(d, f);
+  const people = {
+    farmer: { name: '麦わら', draw: () => person({ pan: '#E9694F', skin: '#F1C9A5', top: torso('#4C7A9C') + shape('M40 58H60V74H40Z', CREAM),
+      hair: shape('M24 36C34 33 66 33 76 36L64 30C62 18 38 18 36 30Z', '#E7C25A') + line('M37 30C44 28 56 28 63 30', '#C9803C', 3) }) },
+    cleaner: { name: '清掃員', draw: () => person({ pan: '#F2C14E', skin: '#D9A07A', sleeve: '#3F6C8F', legs: '#2F4A66', top: torso('#3F6C8F', 'M33 58H67L69 84H31Z') + shape('M36 58H45L47 84H33ZM55 58H64L67 84H53Z', '#F28C38') + rect(32, 70, 36, 4, '#FFF3B8'),
+      hair: shape('M34 36C33 20 67 20 66 36Z', '#2F4A66') + shape('M50 33C60 31 72 33 77 38C68 38 58 37 50 37Z', '#22384F') + circle(50, 27, 3, '#F2C14E') }) },
+    student: { name: 'メガネ', draw: () => person({ pan: '#6BAA75', skin: '#F6D7B8', sleeve: '#5C8F6B', legs: '#4B4A63', top: torso('#5C8F6B', 'M33 58H67L69 84H31Z') + shape('M43 57H57L50 68Z', '#FFFFFF'),
+      hair: shape('M33 42C29 18 70 16 67 42C64 36 63 33 60 31C52 35 42 34 38 32C36 35 35 38 33 42Z', '#2E2A33'), extra: glasses('#2E2A33') }) },
+    grandpa: { name: 'じいじ', draw: () => person({ pan: '#8C6BB1', skin: '#EFC3A0', sleeve: '#F3EBDD', legs: '#6E6256', top: torso('#F3EBDD', 'M33 58H67L69 84H31Z') + shape('M33 58H44L48 84H31ZM56 58H67L69 84H52Z', '#8A5A44'),
+      hair: mirror(circle(35, 38, 5.5, '#F4F4F2') + circle(34, 45, 4.5, '#F4F4F2')), extra: mirror(line('M40 37.5L47 38.5', '#F4F4F2', 3)) + shape('M36 48C40 50 45 46 50 47C55 46 60 50 64 48C64 60 56 64 50 64C44 64 36 60 36 48Z', '#F4F4F2') + line('M46 52C48 54 52 54 54 52', '#B5705C', 2) }) },
+    sporty: { name: 'ポニテ', draw: () => person({ pan: '#3FA7A0', skin: '#E8B48A', sleeve: '#F4B63F', legs: '#E8B48A', cheek: true, shoes: '#E9694F', back: shape('M60 26C82 18 90 40 80 60C76 52 74 42 62 38Z', '#7A4528'), top: torso('#F4B63F', 'M34 58H66L67 76H33Z') + shape('M32 74H68L70 86H53L50 80L47 86H30Z', '#3C5A99'),
+      hair: shape('M34 42C30 20 68 18 66 42C62 34 56 31 48 31C42 32 37 36 34 42Z', '#7A4528') + circle(64, 29, 4, '#E9694F') }) },
+    apron: { name: '三角巾', draw: () => person({ pan: '#E77C8E', skin: '#F8DCC4', sleeve: '#8FB8DE', cheek: true, back: shape('M34 40C30 56 34 60 40 60H60C66 60 70 56 66 40Z', '#5A3A2C'), top: torso('#8FB8DE', 'M33 58H67L74 88H26Z') + shape('M39 58H61L66 88H34Z', '#FFFFFF') + shape('M44 70H56V78H44Z', '#F6C9D2'),
+      hair: shape('M35 40C36 34 42 32 50 32C58 32 64 34 65 40L67 36H33Z', '#5A3A2C') + shape('M31 36C34 18 66 18 69 36C58 31 42 31 31 36Z', '#E77C8E') + circle(42, 27, 1.8, '#FFFFFF') + circle(50, 24.5, 1.8, '#FFFFFF') + circle(58, 27, 1.8, '#FFFFFF') }) },
+    bob: { name: 'ボブ', draw: () => person({ pan: '#F2994A', skin: '#B97A56', sleeve: '#8C6BB1', legs: '#3B3A4A', cheek: false, back: shape('M31 42C26 14 74 14 69 42L70 58H30Z', '#2B2226'), top: torso('#8C6BB1', 'M32 58H68L70 84H30Z') + line('M45 60v9M55 60v9', '#FFFFFF', 2),
+      hair: shape('M33 42C32 22 68 22 67 42L64 37H36Z', '#2B2226') }) },
+    grandma: { name: 'ばあば', draw: () => person({ pan: '#5B8DB8', skin: '#F3CFB3', sleeve: '#B0567A', cheek: true, back: circle(50, 20, 9, '#D3D3DA'), top: torso('#6D6A9C', 'M33 58H67L74 88H26Z') + shape('M30 60C38 54 62 54 70 60L62 76L50 66L38 76Z', '#B0567A'),
+      hair: shape('M33 43C28 20 72 20 67 43C64 33 58 31 50 31C42 31 36 33 33 43Z', '#D3D3DA'), extra: glasses('#8A5A44') }) }
+  };
+
+  /* ---------- 背景: 動物の足元 y=136、掃除人の足元 y=478 ---------- */
+  const W = 270, H = 520;
+  const ground = f => shape('M0 462C70 454 200 454 270 462V520H0Z', f);
+  const backs = {
+    wall: { name: '昼下がりの塀', ink: '#31544B', draw: () => rect(0, 0, W, H, '#CDE7E3') + circle(222, 92, 20, '#FFF3C9') +
+      shape('M0 330C60 300 110 322 160 306C210 292 240 306 270 298V470H0Z', '#B3D8BE') + rect(0, 136, W, 22, '#D9C7AE') + rect(0, 134, W, 6, '#EFE1CB') +
+      [0, 1, 2, 3, 4].map(i => rect(i * 58 - 10, 144, 2, 14, '#BFA988')).join('') + ground('#7FB38A') +
+      [...Array(9)].map((_, i) => line(`M${14 + i * 31} 492l-3 -9m3 9l4 -8`, '#5F9670', 2)).join('') },
+    beach: { name: '夕日と海岸', ink: '#6B2F45', draw: () => rect(0, 0, W, H, '#FFE0B5') + rect(0, 190, W, 70, '#FFD0A0') + rect(0, 250, W, 90, '#FFBC91') +
+      circle(135, 336, 62, '#FFDDA0') + circle(135, 336, 46, '#FF8A5C') +
+      shape('M0 70C20 60 34 66 44 72C60 66 76 72 80 80H0Z', '#FFF0D6') + shape('M196 222C210 212 224 216 232 222C246 218 262 222 270 230V232H196Z', '#FFE6C4') +
+      rect(0, 336, W, 134, '#A9C4D3') + shape('M86 336H184L168 352H102ZM96 360H174L162 372H108ZM108 382H162L152 392H118Z', '#FFD3A6') +
+      [[18, 356, 34], [206, 350, 40], [34, 388, 30], [196, 398, 48], [70, 418, 40], [150, 426, 36]].map(([x, y, w]) => rect(x, y, w, 3, '#D6E4EA', 1.5)).join('') +
+      shape('M0 446C50 436 90 452 140 444C190 436 230 450 270 442V470H0Z', '#EAF3F3') + shape('M0 458C60 448 110 462 160 455C210 448 240 458 270 452V520H0Z', '#EBCB94') +
+      [[24, 498], [78, 506], [120, 492], [172, 508], [214, 496], [250, 505]].map(([x, y]) => circle(x, y, 1.8, '#CFA86C')).join('') +
+      shape('M232 486l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z', '#F08A6C') +
+      [22, 96, 170, 244].map(x => rect(x, 150, 9, 22, '#8D5B57', 2)).join('') + rect(0, 136, W, 20, '#B57F70') + rect(0, 134, W, 6, '#D8A48C') + [40, 84, 128, 172, 216, 260].map(x => rect(x, 140, 2, 16, '#946159')).join('') },
+    meadow: { name: '朝の山と草原', ink: '#2F4A6B', draw: () => rect(0, 0, W, H, '#DCEAF7') + rect(0, 200, W, 60, '#F3E9E4') + rect(0, 240, W, 80, '#FFEBC8') + circle(206, 262, 26, '#FFF7DC') +
+      shape('M-20 340L62 206L104 270L150 214L236 340Z', '#A9BEDB') + shape('M62 206L42 239L54 234L62 243L72 235L82 238ZM150 214L131 237L143 234L151 242L160 234L166 238Z', '#FFFFFF') +
+      shape('M120 350L214 268L300 350Z', '#8FA9CB') + shape('M0 318C50 300 90 326 140 314C190 302 230 322 270 312V360H0Z', '#EAF1F4') +
+      shape('M0 344C60 322 120 346 170 334C215 324 245 336 270 330V470H0Z', '#C9DF9F') + shape('M0 400C70 380 150 408 270 388V470H0Z', '#B5D389') + ground('#8DBB68') +
+      [[20, 494, '#FFFFFF'], [58, 506, '#FFD166'], [98, 494, '#F59CB0'], [140, 507, '#FFFFFF'], [184, 495, '#FFD166'], [222, 507, '#F59CB0'], [254, 494, '#FFFFFF']].map(([x, y, c]) => line(`M${x} ${y}v8`, '#5F8F45', 2) + circle(x, y, 4, c) + circle(x, y, 1.5, '#E5963B')).join('') +
+      [20, 94, 168, 242].map(x => rect(x, 140, 10, 32, '#8A6343', 2)).join('') + rect(0, 138, W, 16, '#B08556', 3) + rect(0, 134, W, 6, '#CFA873', 3) + line('M14 148H60M96 149H150M190 147H236', '#946B42', 1.5) }
+  };
+
+  const poop = shape('M50 8C62 18 66 26 62 36C76 38 80 50 74 58C92 62 92 88 72 88H28C8 88 8 62 26 58C20 48 26 38 40 37C50 32 54 20 50 8Z', '#8A5A3B') +
+    line('M36 48C44 52 54 51 62 47', '#B27F57', 5) + line('M28 70C40 75 58 75 70 69', '#B27F57', 5);
+  const icon = (s, box = '-5 -5 110 110') => `<svg viewBox="${box}" aria-hidden="true">${s}</svg>`;
+  const animalIcon = k => icon(animals[k].draw(animals[k].colors[0]));
+  const personIcon = k => icon(people[k].draw());
+
+  /* ---------- 設定とプレビュー ---------- */
+  const pick = { person: 'farmer', animal: 'cat', back: 'wall' };
+  const groups = [
+    ['person', 'キャラクター', people, personIcon, ''],
+    ['animal', '動物', animals, animalIcon, ''],
+    ['back', '背景', backs, k => icon(backs[k].draw(), '0 60 270 420').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" '), 'bg']
+  ];
+  const setEl = document.getElementById('lkSet'), play = document.getElementById('lkPlay'), cols = document.getElementById('lkCols');
+  setEl.innerHTML = groups.map(([g, title, items, ic, cls]) => `<h4>${title}</h4><div class="lk-grid ${cls}">
+    <button class="any" data-g="${g}" data-k="any">おまかせ（毎回変わる）</button>${Object.keys(items).map(k => `<button data-g="${g}" data-k="${k}">${ic(k)}${items[k].name}</button>`).join('')}</div>`).join('');
+  document.getElementById('lkAnimals').innerHTML = Object.keys(animals).map(k => `<div>${animalIcon(k)}${animals[k].name}</div>`).join('');
+  document.getElementById('lkPeople').innerHTML = Object.keys(people).map(k => `<div>${personIcon(k)}${people[k].name}</div>`).join('');
+
+  const real = (g, items) => { if (pick[g] !== 'any') return pick[g]; const ks = Object.keys(items); return ks[Math.floor(Math.random() * ks.length)]; };
+  let drops = [], man, geo, x = 135;
+  function build() {
+    const n = +cols.value, w = W / n, cs = Math.min(w * .98, 74), ps = Math.min(w * .7, 40), ss = Math.min(w * 1.25, 78);
+    const a = animals[real('animal', animals)], p = people[real('person', people)], b = backs[real('back', backs)];
+    let s = b.draw();
+    for (let i = 0; i < n; i++) s += `<g transform="translate(${(i + .5) * w - cs / 2} ${136 - cs * .98}) scale(${cs / 100})">${a.draw(a.colors[i % a.colors.length])}</g>`;
+    for (let k = 0; k < 4; k++) s += `<g class="p"><g transform="scale(${ps / 100})">${poop}</g></g>`;
+    s += `<g class="m"><g transform="scale(${ss / 100})">${p.draw()}</g></g>`;
+    s += `<text x="16" y="36" font-size="28" font-weight="700" fill="${b.ink}">42</text><text x="16" y="52" font-size="11" fill="${b.ink}">ベスト 87</text>`;
+    for (let i = 0; i < 3; i++) s += `<g transform="translate(${140 + i * 25} 16) scale(.22)" opacity="${i ? .25 : 1}">${poop}</g>`;
+    s += rect(232, 18, 5, 18, b.ink, 2) + rect(242, 18, 5, 18, b.ink, 2);
+    play.innerHTML = s; drops = [...play.querySelectorAll('.p')]; man = play.querySelector('.m'); geo = { n, w, ps, ss };
+    setEl.querySelectorAll('button').forEach(e => e.setAttribute('aria-pressed', pick[e.dataset.g] === e.dataset.k));
+  }
+  setEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick[b.dataset.g] = b.dataset.k; build(); } });
+  cols.addEventListener('change', build);
+  const order = { 3: [0, 1, 2, 1], 4: [1, 2, 3, 1], 5: [3, 1, 2, 4], 7: [2, 4, 5, 3], 10: [4, 6, 7, 5] };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame(t) {
+    const { n, w, ps, ss } = geo, y0 = 478 - ss; let best = -1, to = x;
+    drops.forEach((g, k) => {
+      const f = (((t - k * 900) % 3600 + 3600) % 3600) / 2500, cx = (order[n][k] + .5) * w;
+      g.style.display = f < 1 ? '' : 'none'; if (f >= 1) return;
+      g.setAttribute('transform', `translate(${cx - ps / 2} ${142 + (y0 - 142 - ps * .6) * f})`); if (f > best) { best = f; to = cx; }
+    });
+    x = still ? to : x + (to - x) * .16; man.setAttribute('transform', `translate(${x - ss / 2} ${y0})`);
+    if (!still) requestAnimationFrame(frame);
+  }
+  build(); still ? frame(2300) : requestAnimationFrame(frame);
+  if (still) { const b2 = build; setEl.addEventListener('click', () => frame(2300)); cols.addEventListener('change', () => frame(2300)); }
+})();
+</script>
+</body></html>
