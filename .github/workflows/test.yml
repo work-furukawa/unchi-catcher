@@ -1,4 +1,4 @@
-name: テスト
+name: テストと公開
 
 on:
   push:
@@ -9,10 +9,10 @@ on:
 permissions:
   contents: read
 
-# 同じブランチに続けて push したら、古い実行は止める
+# PRに続けて push したら、古い実行は止める。main は公開の途中で止めないよう、順番に実行する
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   unit:
@@ -28,6 +28,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: 公開するファイルを保存
+        if: github.ref == 'refs/heads/main' && github.event.repository.has_pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
 
   e2e:
     name: ブラウザのテスト (${{ matrix.project }})
@@ -56,3 +61,21 @@ jobs:
           name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 7
+
+  # main のテストがすべて通ったときだけ、テストと同時に作ったファイルを公開する。
+  # リポジトリの設定で GitHub Pages を有効にするまでは実行しない。
+  deploy:
+    name: GitHub Pages に公開
+    needs: [unit, e2e]
+    if: github.ref == 'refs/heads/main' && github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -25,6 +25,8 @@ npm run test:e2e # ブラウザでの自動テスト（初回は npx playwright 
 npm run build    # 公開用のファイルを dist/ に作成
 ```
 
+`main` に取り込むと、GitHub Actions がテストを実行し、すべて通ったときだけ GitHub Pages に公開します（リポジトリの Settings > Pages で、Source を「GitHub Actions」にしておく必要があります）。
+
 落ちる速さや頻度などの調整用の数値は、`src/config.ts` にまとめてあります。
 
 キャラクター、動物、背景の絵は `src/art/`、選択肢の一覧は `src/look.ts` にあります。
