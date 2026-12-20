@@ -1,4 +1,5 @@
 import type { Drop, DropSource, Rng } from '../src/schedule';
+import type { Backend } from '../src/storage';
 
 /** mulberry32 */
 export function seeded(seed: number): Rng {
@@ -20,5 +21,14 @@ export function fixed(drops: Drop[]): DropSource {
   let i = 0;
   return {
     next: () => drops[i++] ?? { id: i, column: 0, spawnAt: Infinity, landAt: Infinity },
+  };
+}
+
+export function memory(initial?: string): Backend {
+  const data = new Map<string, string>();
+  if (initial !== undefined) data.set('poo-sweeper:v1', initial);
+  return {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => void data.set(key, value),
   };
 }
