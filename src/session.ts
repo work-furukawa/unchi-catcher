@@ -3,7 +3,7 @@ import { Game, type GameEvent } from './game';
 import type { DropSource } from './schedule';
 import type { Store } from './storage';
 
-export type Phase = 'title' | 'playing' | 'paused' | 'autoPaused' | 'countdown' | 'ending' | 'result';
+export type Phase = 'title' | 'settings' | 'playing' | 'paused' | 'autoPaused' | 'countdown' | 'ending' | 'result';
 export type SessionEvent = GameEvent | { type: 'newBest' };
 
 /** 画面の流れ。今の画面で意味を持たない操作は無視する。 */
@@ -38,6 +38,14 @@ export class Session {
   start(d: Difficulty): void {
     // 戻った直後の連打で、同じ位置にある難易度が始まるのを防ぐ（最初の表示では待たない）
     if (this.#phase === 'title' && this.#elapsed >= TUNING.tapGuard) this.#begin(d);
+  }
+
+  openSettings(): void {
+    if (this.#phase === 'title') this.#enter('settings');
+  }
+
+  closeSettings(): void {
+    if (this.#phase === 'settings') this.#enter('title');
   }
 
   restart(): void {

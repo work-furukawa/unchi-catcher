@@ -1,4 +1,5 @@
 import { DIFFICULTIES, type Difficulty } from './config';
+import { parseChoice, type Choice } from './look';
 
 export type Backend = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -7,22 +8,26 @@ export interface Store {
   saveBest(d: Difficulty, score: number): void;
   soundOn: boolean;
   hintSeen: boolean;
+  readonly choice: Readonly<Choice>;
+  choose<K extends keyof Choice>(key: K, value: Choice[K]): void;
 }
 
 interface Data {
   best: Partial<Record<Difficulty, number>>;
   soundOn: boolean;
   hintSeen: boolean;
+  choice: Choice;
 }
 
 const KEY = 'poo-sweeper:v1';
 
 function parse(raw: string | null): Data {
-  const data: Data = { best: {}, soundOn: false, hintSeen: false };
+  const data: Data = { best: {}, soundOn: false, hintSeen: false, choice: parseChoice(null) };
   if (raw === null) return data;
   const saved = JSON.parse(raw);
   data.soundOn = saved?.soundOn === true;
   data.hintSeen = saved?.hintSeen === true;
+  data.choice = parseChoice(saved?.choice);
   for (const { id } of DIFFICULTIES) {
     const score = saved?.best?.[id];
     if (Number.isSafeInteger(score) && score >= 0) data.best[id] = score;
@@ -78,5 +83,7 @@ export function createStore(open: () => Backend): Store {
     set soundOn(on) { save(latest => { latest.soundOn = on; }); },
     get hintSeen() { return data.hintSeen; },
     set hintSeen(seen) { save(latest => { latest.hintSeen = seen; }); },
+    get choice() { return data.choice; },
+    choose(key, value) { save(latest => { latest.choice[key] = value; }); },
   };
 }
