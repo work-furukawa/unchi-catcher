@@ -1,6 +1,5 @@
 :root {
   --sky: #cde7e3;
-  --wall: #d9c7ae;
   --ink: #31544b;
   --cream: #fff6e6;
   --red: #e9694f;
@@ -76,7 +75,7 @@ button.quiet { border-color: transparent; background: none; }
 h1 { margin: 0 0 20px; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; }
 .title-animals {
   display: flex;
-  border-bottom: 14px solid var(--wall);
+  border-bottom: 14px solid var(--ledge);
   margin-bottom: 20px;
 }
 .title-animals img { display: block; width: 20%; margin-bottom: -3px; }
@@ -96,7 +95,14 @@ h1 { margin: 0 0 20px; font-size: 40px; line-height: 1.1; letter-spacing: -0.02e
 
 .open-settings { width: 100%; }
 
-.settings { --paper: color-mix(in srgb, var(--sky) 45%, #fff); background: var(--paper); }
+.settings {
+  --paper: color-mix(in srgb, var(--sky) 45%, #fff);
+  background: var(--paper);
+  padding-top: 0;
+  scroll-padding-top: calc(84px + env(safe-area-inset-top));
+}
+/* 開いた直後に短い間だけ押せなくするので、見た目は変えない */
+.settings button:disabled { opacity: 1; }
 .settings-inner { width: min(100%, 420px); }
 /* 下まで見た後も、すぐ戻れるように上に固定する */
 .settings header {
@@ -106,11 +112,10 @@ h1 { margin: 0 0 20px; font-size: 40px; line-height: 1.1; letter-spacing: -0.02e
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: calc(-16px - env(safe-area-inset-top));
   padding: calc(16px + env(safe-area-inset-top)) 0 12px;
   background: var(--paper);
 }
-.settings h2 { margin: 0; font-size: 24px; }
+.settings h2 { margin: 0; font-size: 24px; outline: none; }
 .settings h3 { margin: 20px 0 8px; font-size: 16px; }
 .choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .choices-back { grid-template-columns: repeat(3, 1fr); }

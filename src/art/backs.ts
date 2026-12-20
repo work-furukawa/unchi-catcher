@@ -15,6 +15,8 @@ interface Band {
 interface BackColors {
   /** 文字や一時停止ボタンの色 */
   ink: string;
+  /** 動物が並ぶ足場の色 */
+  ledge: string;
   /** プレイ画面の外側を塗る色（上から順） */
   bands: readonly Band[];
 }
@@ -22,6 +24,7 @@ interface BackColors {
 export const BACK_COLORS: Record<Back, BackColors> = {
   wall: {
     ink: '#31544B',
+    ledge: '#D9C7AE',
     bands: [
       { color: '#CDE7E3', until: 312 },
       { color: '#B3D8BE', until: 462 },
@@ -30,6 +33,7 @@ export const BACK_COLORS: Record<Back, BackColors> = {
   },
   beach: {
     ink: '#6B2F45',
+    ledge: '#B57F70',
     bands: [
       { color: '#FFE0B5', until: 190 },
       { color: '#FFD0A0', until: 250 },
@@ -40,6 +44,7 @@ export const BACK_COLORS: Record<Back, BackColors> = {
   },
   meadow: {
     ink: '#2F4A6B',
+    ledge: '#B08556',
     bands: [
       { color: '#DCEAF7', until: 200 },
       { color: '#F3E9E4', until: 240 },
@@ -60,7 +65,7 @@ function wall(): string {
     rect(0, 0, W, H, sky!),
     circle(222, 92, 20, '#FFF3C9'),
     shape('M0 330C60 300 110 322 160 306C210 292 240 306 270 298V470H0Z', hill!),
-    rect(0, 136, W, 22, '#D9C7AE'),
+    rect(0, 136, W, 22, BACK_COLORS.wall.ledge),
     rect(0, 134, W, 6, '#EFE1CB'),
     ...[0, 1, 2, 3, 4].map(i => rect(i * 58 - 10, 144, 2, 14, '#BFA988')),
     ground(grass!),
@@ -89,7 +94,7 @@ function beach(): string {
     shape('M232 486l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z', '#F08A6C'),
     // 桟橋
     ...[22, 96, 170, 244].map(x => rect(x, 150, 9, 22, '#8D5B57', 2)),
-    rect(0, 136, W, 20, '#B57F70'),
+    rect(0, 136, W, 20, BACK_COLORS.beach.ledge),
     rect(0, 134, W, 6, '#D8A48C'),
     ...[40, 84, 128, 172, 216, 260].map(x => rect(x, 140, 2, 16, '#946159')),
   ].join('');
@@ -116,7 +121,7 @@ function meadow(): string {
     ...flowers.map(([x, y, color]) => line(`M${x} ${y}v8`, '#5F8F45', 2) + circle(x, y, 4, color) + circle(x, y, 1.5, '#E5963B')),
     // 丸太の柵
     ...[20, 94, 168, 242].map(x => rect(x, 140, 10, 32, '#8A6343', 2)),
-    rect(0, 138, W, 16, '#B08556', 3),
+    rect(0, 138, W, 16, BACK_COLORS.meadow.ledge, 3),
     rect(0, 134, W, 6, '#CFA873', 3),
     line('M14 148H60M96 149H150M190 147H236', '#946B42', 1.5),
   ].join('');

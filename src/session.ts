@@ -33,15 +33,18 @@ export class Session {
   get resultReady() {
     return this.#phase === 'result' && this.#elapsed >= TUNING.tapGuard;
   }
+  /** 「設定」の連打で、開いた直後に同じ位置の選択肢が押されるのを防ぐ */
+  get settingsReady() {
+    return this.#phase === 'settings' && this.#elapsed >= TUNING.tapGuard;
+  }
   get showHint() { return this.#phase === 'playing' && !this.#store.hintSeen; }
 
   start(d: Difficulty): void {
-    // 戻った直後の連打で、同じ位置にある難易度が始まるのを防ぐ（最初の表示では待たない）
-    if (this.#phase === 'title' && this.#elapsed >= TUNING.tapGuard) this.#begin(d);
+    if (this.#titleReady()) this.#begin(d);
   }
 
   openSettings(): void {
-    if (this.#phase === 'title') this.#enter('settings');
+    if (this.#titleReady()) this.#enter('settings');
   }
 
   closeSettings(): void {
@@ -131,6 +134,11 @@ export class Session {
   #enter(phase: Phase): void {
     this.#phase = phase;
     this.#elapsed = 0;
+  }
+
+  /** 戻った直後の連打で、同じ位置にあるボタンが押されるのを防ぐ（最初の表示では待たない） */
+  #titleReady(): boolean {
+    return this.#phase === 'title' && this.#elapsed >= TUNING.tapGuard;
   }
 
   #isRunning(): boolean {

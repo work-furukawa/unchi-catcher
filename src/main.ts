@@ -48,10 +48,16 @@ function run(sprites: Sprites): void {
     openSettings: () => session.openSettings(),
     closeSettings: () => session.closeSettings(),
     choose(key, value) {
-      if (store.choice[key] === value) return;
+      const reroll = value === 'random' && store.choice[key] !== 'random';
       store.choose(key, value);
-      // 変えた項目だけを反映する（ほかの「おまかせ」は選び直さない）
-      wear({ ...look, [key]: decideLook(store.choice, look, Math.random)[key] });
+      // 別のタブでの変更も含めて反映する。「おまかせ」は、今切り替えた項目だけ選び直す
+      const next = decideLook(store.choice, look, Math.random);
+      const keep = (k: keyof Look) => store.choice[k] === 'random' && !(k === key && reroll);
+      wear({
+        person: keep('person') ? look.person : next.person,
+        animal: keep('animal') ? look.animal : next.animal,
+        back: keep('back') ? look.back : next.back,
+      });
     },
   });
 
@@ -59,11 +65,12 @@ function run(sprites: Sprites): void {
 
   function wear(next: Look): void {
     look = next;
-    const { ink, bands } = BACK_COLORS[look.back];
+    const { ink, ledge, bands } = BACK_COLORS[look.back];
     const at = (y: number) => `calc(var(--stage-top) + var(--stage-height) * ${y / STAGE.height})`;
     const stops = bands.map((band, i) => `${band.color} ${at(bands[i - 1]?.until ?? 0)} ${at(band.until)}`);
     const page = document.documentElement.style;
     page.setProperty('--ink', ink);
+    page.setProperty('--ledge', ledge);
     page.setProperty('--sky', bands[0]!.color);
     page.setProperty('--scenery', `linear-gradient(${stops.join(', ')})`);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bands[0]!.color);

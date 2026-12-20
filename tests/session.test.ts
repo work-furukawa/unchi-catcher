@@ -196,3 +196,17 @@ test('設定から戻った直後の連打では、ゲームが始まらない',
   s.start('easy');
   expect(s.phase).toBe('title');
 });
+
+test('設定を開いた直後は、連打に備えて選択を受け付けない', () => {
+  const s = make([]);
+  s.openSettings();
+  expect(s.settingsReady).toBe(false);
+  run(s, 0.5);
+  expect(s.settingsReady).toBe(true);
+  s.closeSettings();
+  s.openSettings();
+  expect(s.phase).toBe('title');
+  run(s, 0.5);
+  s.openSettings();
+  expect(s.phase).toBe('settings');
+});

@@ -89,8 +89,10 @@ export function createScreens(root: HTMLElement, actions: Actions) {
     grid.setAttribute('aria-labelledby', heading.id);
     return [heading, grid];
   };
+  const settingsHeading = el('h2', '', '設定');
+  settingsHeading.tabIndex = -1;
   const settings = el('section', 'screen settings', el('div', 'settings-inner',
-    el('header', '', el('h2', '', '設定'), close),
+    el('header', '', settingsHeading, close),
     ...group('person', 'キャラクター', personUrl),
     ...group('animal', '動物', id => animalUrl(id, 0)),
     ...group('back', '背景', backUrl),
@@ -149,7 +151,9 @@ export function createScreens(root: HTMLElement, actions: Actions) {
         animals.forEach((image, color) => { image.src = animalUrl(look.animal, color); });
       }
     } else if (phase === 'settings') {
+      settingsSound.disabled = !session.settingsReady;
       for (const { key, value, node } of choices) {
+        node.disabled = !session.settingsReady;
         const pressed = String(store.choice[key] === value);
         if (node.getAttribute('aria-pressed') !== pressed) node.setAttribute('aria-pressed', pressed);
       }
@@ -165,7 +169,12 @@ export function createScreens(root: HTMLElement, actions: Actions) {
     }
 
     if (phase !== lastPhase) {
-      if (phase === 'settings') settings.scrollTop = 0;
+      // 「もどる」には移さない。Enterを押したままだと、すぐ閉じてしまうため
+      if (phase === 'settings') {
+        settings.scrollTop = 0;
+        settingsHeading.focus({ preventScroll: true });
+      }
+      if (phase === 'title' && lastPhase === 'settings') openSettings.focus({ preventScroll: true });
       if (phase === 'paused') resume.focus({ preventScroll: true });
       if (phase === 'result') again.disabled = toTitle.disabled = true;
       lastPhase = phase;
