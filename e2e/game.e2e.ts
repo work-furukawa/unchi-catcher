@@ -124,3 +124,33 @@ test('ノッチのある端末でも、暗い背景が画面全体を覆う', as
   const { width, height } = page.viewportSize()!;
   expect(await page.locator('.dim:visible').boundingBox()).toEqual({ x: 0, y: 0, width, height });
 });
+
+test('タイトルは「うんちキャッチャー」で、幅320pxでも1行に収まる', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page).toHaveTitle('うんちキャッチャー');
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText('うんちキャッチャー');
+  const { lines, overflow } = await heading.evaluate(e => {
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    return { lines: range.getClientRects().length, overflow: e.scrollWidth - e.clientWidth };
+  });
+  expect([lines, overflow]).toEqual([1, 0]);
+});
+
+test('コピーライトは、タイトル画面の一番下にだけ出る', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const footer = page.getByRole('contentinfo');
+  await expect(footer).toHaveText('© 2026 work-furukawa');
+  await expect(footer).toBeInViewport({ ratio: 1 });
+  const settings = (await page.getByRole('button', { name: '設定' }).boundingBox())!;
+  expect((await footer.boundingBox())!.y).toBeGreaterThanOrEqual(settings.y + settings.height);
+
+  // 高さが足りない横向きでも、動かせば読める
+  await page.setViewportSize({ width: 568, height: 320 });
+  await footer.scrollIntoViewIfNeeded();
+  await expect(footer).toBeInViewport({ ratio: 1 });
+
+  await page.getByRole('button', { name: /easy/ }).click();
+  await expect(footer).toBeHidden();
+});
