@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>採用デザイン: 昼下がりの塀</title>
+<style>:root{--border:#d1d1d6;--bg-primary:#f5f5f7;--bg-secondary:#fff;--bg-tertiary:#e5e5e7;--text-primary:#1d1d1f;--accent:#0071e3}body{font-family:system-ui,sans-serif;margin:2rem;background:var(--bg-primary);color:var(--text-primary)}</style></head><body>
+<style>
+  .vs-bar { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:0 0 1.5rem; }
+  .vs-bar button { font:inherit; padding:.5rem .9rem; min-height:44px; border:1px solid var(--border); border-radius:8px; background:var(--bg-secondary); color:var(--text-primary); cursor:pointer; }
+  .vs-bar button[aria-pressed="true"] { background:var(--text-primary); color:var(--bg-primary); }
+  .vs-bar button:focus-visible, .vs .card:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .vs.cards { grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); }
+  .vs .card { cursor:pointer; }
+  .vs .stage { display:flex; justify-content:center; padding:1rem; background:var(--bg-tertiary); }
+  .vs svg { display:block; width:100%; max-width:270px; height:auto; border-radius:18px; }
+  .vs .card-body h3 { font-size:1.05rem; }
+</style>
+
+<h2>採用デザイン: 昼下がりの塀</h2>
+<p>列数を切り替えると、難易度ごとの見え方を確認できます。</p>
+
+<div class="vs-bar" id="vsBar">
+  <button data-n="3">easy 3列</button>
+  <button data-n="4">normal 4列</button>
+  <button data-n="5" aria-pressed="true">hard 5列</button>
+  <button data-n="7">super 7列</button>
+  <button data-n="10">hell 10列</button>
+</div>
+
+<div class="cards vs">
+  <div class="card" data-choice="a-ehon">
+    <div class="stage"><svg id="sA" viewBox="0 0 270 520" role="img" aria-label="A案のプレイ画面"></svg></div>
+    <div class="card-body"><h3>A. 昼下がりの塀</h3><p>塀の上に猫が並ぶ、絵本のようなやさしい絵。のんびりした暇つぶし向きです。</p></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const W = 270, H = 520;
+  const R = (x, y, w, h, f, rx) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${rx ? ` rx="${rx}"` : ''}/>`;
+  const C = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+  const P = (d, f, extra) => `<path d="${d}" fill="${f}" ${extra || ''}/>`;
+  const T = (x, y, s, size, f, anchor, extra) => `<text x="${x}" y="${y}" font-size="${size}" fill="${f}" text-anchor="${anchor || 'start'}" ${extra || ''}>${s}</text>`;
+  // All sprites are drawn in a 100x100 box.
+  const line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const softPoop = (c, hi) =>
+    P('M50 8C62 18 66 26 62 36C76 38 80 50 74 58C92 62 92 88 72 88H28C8 88 8 62 26 58C20 48 26 38 40 37C50 32 54 20 50 8Z', c) +
+    line('M36 48C44 52 54 51 62 47', hi, 5) + line('M28 70C40 75 58 75 70 69', hi, 5);
+
+  /* ---------- A ---------- */
+  const furA = [['#E8A45C', '#C97F3A'], ['#6E6A73', '#4F4B55'], ['#FFF6E6', '#E3CDAE'], ['#B98B66', '#94694A'], ['#3F3B45', '#2B2830']];
+  const A = {
+    sweeperW: 1.25, top: 62, catH: 74, floor: 452,
+    bg() {
+      let s = R(0, 0, W, H, '#CDE7E3') + C(222, 92, 20, '#FFF3C9');
+      s += P('M0 330C60 300 110 322 160 306C210 292 240 306 270 298V470H0Z', '#B3D8BE');
+      s += R(0, 136, W, 22, '#D9C7AE') + R(0, 134, W, 6, '#EFE1CB');
+      for (let i = 0; i < 5; i++) s += R(i * 58 - 10, 144, 2, 14, '#BFA988');
+      s += P('M0 462C70 454 200 454 270 462V520H0Z', '#7FB38A');
+      for (let i = 0; i < 9; i++) s += line(`M${14 + i * 31} 492l-3 -9m3 9l4 -8`, '#5F9670', 2);
+      return s;
+    },
+    cat(i) {
+      const [f, d] = furA[i % 5], eye = (i % 5 === 1 || i % 5 === 4) ? '#FFE9A8' : '#3A2E2A';
+      return line('M78 88C100 84 100 60 90 54', f, 9) +
+        P('M28 98C18 70 28 52 50 52C72 52 82 70 72 98Z', f) +
+        P('M20 34L18 4L40 16H60L82 4L80 34C82 54 68 62 50 62C32 62 18 54 20 34Z', f) +
+        line('M44 16v9M50 15v12M56 16v9', d, 4) + C(37, 38, 4, eye) + C(63, 38, 4, eye) +
+        P('M46 45H54L50 50Z', '#E58A86') + line('M40 98v-12M60 98v-12', d, 3);
+    },
+    poop: () => softPoop('#8A5A3B', '#B27F57'),
+    sweeper() {
+      return P('M6 4H94L86 22H14Z', '#E9694F') + line('M18 22L24 50M82 22L76 50', '#F1C9A5', 8) +
+        C(50, 42, 15, '#F1C9A5') + P('M24 36C34 33 66 33 76 36L64 30C62 18 38 18 36 30Z', '#E7C25A') +
+        C(44, 43, 2.2, '#3A2E2A') + C(56, 43, 2.2, '#3A2E2A') + line('M45 49C48 52 52 52 55 49', '#3A2E2A', 2) +
+        P('M32 58H68L72 86H28Z', '#4C7A9C') + P('M40 58H60V74H40Z', '#FFF6E6') +
+        R(33, 84, 13, 14, '#3F4A52', 4) + R(54, 84, 13, 14, '#3F4A52', 4);
+    },
+    hud(score, miss) {
+      let s = T(16, 36, score, 28, '#31544B', 'start', 'font-weight="700"') + T(16, 52, 'ベスト 87', 11, '#31544B');
+      for (let i = 0; i < 3; i++) s += `<g transform="translate(${140 + i * 25} 16) scale(.22)" opacity="${i < miss ? 1 : .25}">${A.poop()}</g>`;
+      return s + R(232, 18, 5, 18, '#31544B', 2) + R(242, 18, 5, 18, '#31544B', 2);
+    }
+  };
+
+  const themes = [['sA', A]];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const order = { 3: [0, 1, 2, 1], 4: [1, 2, 3, 1], 5: [3, 1, 2, 4], 7: [2, 4, 5, 3], 10: [4, 6, 7, 5] };
+  const GAP = 900, FALL = 2500;
+  let n = 5, parts = [];
+
+  function build() {
+    const w = W / n;
+    parts = themes.map(([id, t]) => {
+      const svg = document.getElementById(id);
+      const cs = Math.min(w * .98, t.catH), ps = Math.min(w * .7, 40), ss = Math.min(w * t.sweeperW, 78);
+      const catY = 136 - cs * .98;
+      let s = t.bg(n);
+      for (let i = 0; i < n; i++) s += `<g transform="translate(${(i + .5) * w - cs / 2} ${catY}) scale(${cs / 100})">${t.cat(i)}</g>`;
+      for (let k = 0; k < 4; k++) s += `<g class="p">${`<g transform="scale(${ps / 100})">${t.poop()}</g>`}</g>`;
+      s += `<g class="m"><g transform="scale(${ss / 100})">${t.sweeper()}</g></g>` + t.hud(42, 1);
+      svg.innerHTML = s;
+      return { poops: [...svg.querySelectorAll('.p')], man: svg.querySelector('.m'), w, ps, ss, x: W / 2, manY: 478 - ss };
+    });
+  }
+
+  function frame(now) {
+    const cols = order[n], cycle = GAP * 4;
+    parts.forEach(p => {
+      let best = -1, target = 0;
+      p.poops.forEach((g, k) => {
+        const age = (((now - k * GAP) % cycle) + cycle) % cycle, f = age / FALL;
+        const x = (cols[k] + .5) * p.w;
+        if (f >= 1) { g.style.display = 'none'; return; }
+        g.style.display = '';
+        g.setAttribute('transform', `translate(${x - p.ps / 2} ${142 + (p.manY - 142 - p.ps * .6) * f})`);
+        if (f > best) { best = f; target = x; }
+      });
+      p.x = still ? target : p.x + (target - p.x) * .16;
+      p.man.setAttribute('transform', `translate(${p.x - p.ss / 2} ${p.manY})`);
+    });
+    if (!still) requestAnimationFrame(frame);
+  }
+
+  document.getElementById('vsBar').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    n = +b.dataset.n;
+    document.querySelectorAll('#vsBar button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    build(); if (still) frame(2300);
+  });
+  build(); still ? frame(2300) : requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
