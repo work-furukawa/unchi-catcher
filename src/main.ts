@@ -1,1 +1,164 @@
-export {};
+import './style.css';
+import { TUNING } from './config';
+import type { Game } from './game';
+import { columnAt, KeyRepeater, SlideTracker } from './input';
+import { fitStage, layoutFor } from './layout';
+import { createSchedule } from './schedule';
+import { Scene } from './scene';
+import { createScreens } from './screens';
+import { Session, type SessionEvent } from './session';
+import { createSound } from './sound';
+import { loadSprites, type Sprites } from './sprites';
+import { createStore } from './storage';
+
+const app = document.querySelector<HTMLDivElement>('#app')!;
+
+loadSprites().then(run, () => {
+  app.textContent = '読み込めませんでした。ページを再読み込みしてください。';
+});
+
+function run(sprites: Sprites): void {
+  const stage = document.createElement('div');
+  stage.id = 'stage';
+  const canvas = document.createElement('canvas');
+  stage.append(canvas);
+  app.append(stage);
+
+  const store = createStore(() => window.localStorage);
+  const session = new Session(store, columns => createSchedule(columns, Math.random));
+  const sound = createSound(() => new AudioContext(), () => store.soundOn);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const scene = new Scene(canvas, sprites, () => reducedMotion.matches);
+  const keys = new KeyRepeater();
+  const screens = createScreens(app, {
+    start: d => session.start(d),
+    restart: () => session.restart(),
+    pause: () => session.pause(),
+    resume: () => session.resume(),
+    quit: () => session.quit(),
+    toggleSound() {
+      store.soundOn = !store.soundOn;
+      sound.unlock();
+      sound.play('catch');
+    },
+  });
+
+  let view = fitStage(1, 1);
+  let game: Game | null = null;
+  let slide = new SlideTracker(1, 1);
+  const columnWidthPx = (columns: number) => layoutFor(columns).columnWidth * view.scale;
+
+  function resize(): void {
+    const { width, height, top } = app.getBoundingClientRect();
+    view = fitStage(width, height);
+    Object.assign(stage.style, {
+      left: `${view.left}px`,
+      top: `${view.top}px`,
+      width: `${view.width}px`,
+      height: `${view.height}px`,
+    });
+    const page = document.documentElement.style;
+    page.setProperty('--stage-top', `${top + view.top}px`);
+    page.setProperty('--stage-height', `${view.height}px`);
+    page.setProperty('--pause-left', `${view.left + 239.5 * view.scale - 24}px`);
+    page.setProperty('--pause-top', `${view.top + 27 * view.scale - 24}px`);
+    scene.resize(view.width, view.height, window.devicePixelRatio);
+    if (game) slide.setColumnWidth(columnWidthPx(game.columns));
+  }
+
+  // --- 指とマウス ---
+  /** ボタンの上で触れ始めた指。掃除人は動かさない。 */
+  const ignored = new Set<number>();
+
+  window.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    if (e.target instanceof Element && e.target.closest('button')) ignored.add(e.pointerId);
+    else if (session.phase === 'playing') slide.down(e.pointerId, e.clientX);
+  });
+  window.addEventListener('pointermove', e => {
+    if (session.phase !== 'playing' || !game) return;
+    if (e.pointerType === 'mouse') {
+      const { left, width } = stage.getBoundingClientRect();
+      session.moveTo(columnAt(e.clientX, left, width, game.columns));
+    } else if (e.buttons !== 0 && !ignored.has(e.pointerId)) {
+      session.moveTo(slide.move(e.pointerId, e.clientX, game.column));
+    }
+  });
+  const lift = (e: PointerEvent) => {
+    ignored.delete(e.pointerId);
+    slide.up(e.pointerId);
+  };
+  window.addEventListener('pointerup', lift);
+  window.addEventListener('pointercancel', lift);
+
+  // --- キー ---
+  const now = () => performance.now() / 1000;
+  const directionOf = (key: string) => (key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : null);
+  const moveBy = (steps: number) => {
+    if (steps !== 0 && game) session.moveTo(game.column + steps);
+  };
+
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const dir = directionOf(e.key);
+    if (dir !== null) {
+      if (session.phase !== 'playing') return;
+      e.preventDefault();
+      moveBy(keys.press(dir, now()));
+    } else if (!e.repeat && (e.key === 'Escape' || e.key.toLowerCase() === 'p')) {
+      session.togglePause();
+    }
+  });
+  window.addEventListener('keyup', e => {
+    const dir = directionOf(e.key);
+    if (dir !== null) keys.release(dir);
+  });
+
+  // 音はタップやキー操作の中でしか有効にできない
+  for (const type of ['pointerup', 'keydown'] as const) window.addEventListener(type, sound.unlock);
+
+  // --- 画面を離れたとき ---
+  const leave = () => session.hide();
+  const comeBack = () => {
+    if (!document.hidden) session.show();
+  };
+  document.addEventListener('visibilitychange', () => (document.hidden ? leave() : comeBack()));
+  window.addEventListener('blur', leave);
+  window.addEventListener('focus', comeBack);
+
+  // --- 毎フレーム ---
+  let last = performance.now();
+  function frame(time: number): void {
+    const dt = Math.min(Math.max((time - last) / 1000, 0), TUNING.maxFrame);
+    last = time;
+
+    if (session.game !== game) {
+      game = session.game;
+      if (game) {
+        slide = new SlideTracker(game.columns, columnWidthPx(game.columns));
+        keys.reset();
+        scene.reset(game);
+      }
+    }
+    moveBy(keys.take(now()));
+    const events: SessionEvent[] = session.tick(dt);
+    if (session.phase !== 'playing') {
+      slide.cancel();
+      keys.reset();
+    }
+    for (const e of events) sound.play(e.type);
+
+    stage.hidden = session.phase === 'title';
+    if (game && session.phase !== 'title') {
+      const moving = session.phase === 'playing' || session.phase === 'ending' || session.phase === 'result';
+      const gameEvents = events.filter(e => e.type !== 'newBest');
+      scene.draw(game, session.best, gameEvents, moving ? dt : 0);
+    }
+    screens.update(session, store);
+    requestAnimationFrame(frame);
+  }
+
+  new ResizeObserver(resize).observe(app);
+  resize();
+  requestAnimationFrame(frame);
+}
