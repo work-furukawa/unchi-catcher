@@ -64,8 +64,12 @@ export function createScreens(root: HTMLElement, actions: Actions) {
     levels.append(level);
   }
   const openSettings = button('open-settings', '設定', actions.openSettings);
+  // section の中の footer はページのフッターとして読み上げられないため、role を付ける
+  const copyright = el('footer', 'copyright', '© 2026 work-furukawa');
+  copyright.setAttribute('role', 'contentinfo');
   const title = el('section', 'screen title',
-    el('div', 'title-inner', el('h1', '', 'Poo Sweeper'), ledge, levels, openSettings));
+    el('div', 'title-inner', el('h1', '', 'うんちキャッチャー'), ledge, levels, openSettings),
+    copyright);
 
   // 設定
   const close = button('primary', 'もどる', actions.closeSettings);

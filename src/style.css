@@ -71,8 +71,24 @@ button.quiet { border-color: transparent; background: none; }
 /* 高さが足りないときも上が切れないよう、中央寄せは margin で行う */
 .screen > * { margin: auto; }
 
+/* 残りの高さの中央に中身を、一番下にコピーライトを置く */
+.title { flex-direction: column; }
+.title .copyright {
+  margin: 0 auto;
+  padding-top: 12px;
+  /* 草地や砂浜の上でも読めるよう、文字の色を濃くする */
+  color: color-mix(in srgb, var(--ink) 60%, #000);
+  font-size: 12px;
+}
+
 .title-inner { width: min(100%, 340px); text-align: center; }
-h1 { margin: 0 0 20px; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; }
+/* 9文字のタイトルが、狭い画面でも1行に収まる大きさにする */
+h1 {
+  margin: 0 0 20px;
+  font-size: min(36px, calc((100vw - 32px) / 9.2));
+  line-height: 1.2;
+  white-space: nowrap;
+}
 .title-animals {
   display: flex;
   border-bottom: 14px solid var(--ledge);
