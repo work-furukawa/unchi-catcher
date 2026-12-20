@@ -1,7 +1,5 @@
 :root {
   --sky: #cde7e3;
-  --hill: #b3d8be;
-  --grass: #7fb38a;
   --wall: #d9c7ae;
   --ink: #31544b;
   --cream: #fff6e6;
@@ -23,12 +21,8 @@ html, body {
 }
 
 body {
-  /* プレイ画面の外側も、空・丘・草地がつながって見えるようにする */
-  background: linear-gradient(
-    var(--sky) 0 calc(var(--stage-top) + var(--stage-height) * 0.6),
-    var(--hill) 0 calc(var(--stage-top) + var(--stage-height) * 0.888),
-    var(--grass) 0
-  );
+  /* プレイ画面の外側も、背景の絵とつながって見えるようにする（main.ts が背景に合わせて決める） */
+  background: var(--scenery);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -80,12 +74,12 @@ button.quiet { border-color: transparent; background: none; }
 
 .title-inner { width: min(100%, 340px); text-align: center; }
 h1 { margin: 0 0 20px; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; }
-.title-cats {
+.title-animals {
   display: flex;
   border-bottom: 14px solid var(--wall);
   margin-bottom: 20px;
 }
-.title-cats img { display: block; width: 20%; margin-bottom: -3px; }
+.title-animals img { display: block; width: 20%; margin-bottom: -3px; }
 
 .levels { display: grid; gap: 8px; margin-bottom: 8px; }
 .level {
@@ -97,8 +91,40 @@ h1 { margin: 0 0 20px; font-size: 40px; line-height: 1.1; letter-spacing: -0.02e
   text-align: left;
 }
 .level-name { font-size: 20px; }
-.level-cats, .level-best { font-size: 14px; font-weight: 400; }
+.level-columns, .level-best { font-size: 14px; font-weight: 400; }
 .level-best { text-align: right; font-variant-numeric: tabular-nums; }
+
+.open-settings { width: 100%; }
+
+.settings { --paper: color-mix(in srgb, var(--sky) 45%, #fff); background: var(--paper); }
+.settings-inner { width: min(100%, 420px); }
+/* 下まで見た後も、すぐ戻れるように上に固定する */
+.settings header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: calc(-16px - env(safe-area-inset-top));
+  padding: calc(16px + env(safe-area-inset-top)) 0 12px;
+  background: var(--paper);
+}
+.settings h2 { margin: 0; font-size: 24px; }
+.settings h3 { margin: 20px 0 8px; font-size: 16px; }
+.choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.choices-back { grid-template-columns: repeat(3, 1fr); }
+.choice {
+  padding: 6px 2px;
+  border-color: transparent;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 400;
+}
+.choice[aria-pressed='true'] { border-color: var(--ink); background: var(--cream); font-weight: 700; }
+.choice img { display: block; width: 56px; margin: 0 auto 2px; pointer-events: none; }
+.choices-back img { width: calc(100% - 8px); height: 88px; border-radius: 6px; object-fit: cover; object-position: 50% 40%; }
+.random { grid-column: 1 / -1; font-size: 14px; }
 
 .pause {
   position: absolute;
@@ -132,7 +158,7 @@ h1 { margin: 0 0 20px; font-size: 40px; line-height: 1.1; letter-spacing: -0.02e
 .hint { top: 52%; font-size: 18px; font-weight: 700; }
 .countdown { top: 36%; font-size: 112px; font-weight: 800; line-height: 1; }
 
-.dim { background: rgb(49 84 75 / 0.45); }
+.dim { background: color-mix(in srgb, var(--ink) 45%, transparent); }
 .panel {
   display: grid;
   gap: 12px;

@@ -1,6 +1,8 @@
+import { ANIMAL_COLORS } from './art/animals';
 import { columnsOf, DIFFICULTIES, type Difficulty } from './config';
+import { LOOK_OPTIONS, type Choice, type Look } from './look';
 import type { Phase, Session } from './session';
-import { CAT_URLS } from './sprites';
+import { animalUrl, backUrl, personUrl } from './sprites';
 import type { Store } from './storage';
 
 export interface Actions {
@@ -10,6 +12,9 @@ export interface Actions {
   resume(): void;
   quit(): void;
   toggleSound(): void;
+  openSettings(): void;
+  closeSettings(): void;
+  choose<K extends keyof Choice>(key: K, value: Choice[K]): void;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -34,31 +39,63 @@ function setText(node: HTMLElement, text: string): void {
   if (node.textContent !== text) node.textContent = text;
 }
 
+/** 名前や見出しが別にあるため、読み上げの対象にはしない */
+function picture(url = ''): HTMLImageElement {
+  const image = el('img');
+  if (url) image.src = url;
+  image.alt = '';
+  image.draggable = false;
+  return image;
+}
+
 const bestLabel = (best: number | null) => `ベスト ${best ?? '-'}`;
 
 export function createScreens(root: HTMLElement, actions: Actions) {
   // タイトル
-  const cats = el('div', 'title-cats');
-  cats.setAttribute('aria-hidden', 'true');
-  for (const url of CAT_URLS) {
-    const image = el('img');
-    image.src = url;
-    image.alt = '';
-    image.draggable = false;
-    cats.append(image);
-  }
+  const animals = Array.from({ length: ANIMAL_COLORS }, () => picture());
+  const ledge = el('div', 'title-animals', ...animals);
   const bests = new Map<Difficulty, HTMLElement>();
   const levels = el('div', 'levels');
   for (const { id } of DIFFICULTIES) {
     const best = el('span', 'level-best');
     bests.set(id, best);
     const level = button('level', '', () => actions.start(id));
-    level.append(el('span', 'level-name', id), el('span', 'level-cats', `${columnsOf(id)}匹`), best);
+    level.append(el('span', 'level-name', id), el('span', 'level-columns', `${columnsOf(id)}列`), best);
     levels.append(level);
   }
-  const titleSound = button('quiet', '', actions.toggleSound);
+  const openSettings = button('open-settings', '設定', actions.openSettings);
   const title = el('section', 'screen title',
-    el('div', 'title-inner', el('h1', '', 'Poo Sweeper'), cats, levels, titleSound));
+    el('div', 'title-inner', el('h1', '', 'Poo Sweeper'), ledge, levels, openSettings));
+
+  // 設定
+  const close = button('primary', 'もどる', actions.closeSettings);
+  const settingsSound = button('', '', actions.toggleSound);
+  const choices: { key: keyof Choice; value: string; node: HTMLButtonElement }[] = [];
+  const group = <K extends keyof Look>(key: K, title: string, urlOf: (id: Look[K]) => string) => {
+    const add = (value: Choice[K], node: HTMLButtonElement) => {
+      choices.push({ key, value, node });
+      return node;
+    };
+    const random = add('random', button('choice random', 'おまかせ（毎回変わる）', () => actions.choose(key, 'random')));
+    const options = LOOK_OPTIONS[key].map(({ id, name }) => {
+      const node = button('choice', '', () => actions.choose(key, id));
+      node.append(picture(urlOf(id)), name);
+      return add(id, node);
+    });
+    const heading = el('h3', '', title);
+    heading.id = `settings-${key}`;
+    const grid = el('div', `choices choices-${key}`, random, ...options);
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-labelledby', heading.id);
+    return [heading, grid];
+  };
+  const settings = el('section', 'screen settings', el('div', 'settings-inner',
+    el('header', '', el('h2', '', '設定'), close),
+    ...group('person', 'キャラクター', personUrl),
+    ...group('animal', '動物', id => animalUrl(id, 0)),
+    ...group('back', '背景', backUrl),
+    el('h3', '', '音'),
+    settingsSound));
 
   // プレイ中
   const pauseButton = button('pause', '', actions.pause);
@@ -86,13 +123,15 @@ export function createScreens(root: HTMLElement, actions: Actions) {
   const result = el('section', 'screen dim', el('div', 'panel',
     el('h2', '', 'おしまい！'), score, newBest, resultBest, again, toTitle));
 
-  root.append(title, pauseButton, hint, countdown, paused, result);
+  root.append(title, settings, pauseButton, hint, countdown, paused, result);
 
   let lastPhase: Phase | null = null;
+  let shownAnimal: Look['animal'] | null = null;
 
-  function update(session: Session, store: Store): void {
+  function update(session: Session, store: Store, look: Look): void {
     const { phase } = session;
     title.hidden = phase !== 'title';
+    settings.hidden = phase !== 'settings';
     pauseButton.hidden = phase !== 'playing' && phase !== 'countdown';
     hint.hidden = !session.showHint;
     countdown.hidden = phase !== 'countdown';
@@ -100,11 +139,20 @@ export function createScreens(root: HTMLElement, actions: Actions) {
     result.hidden = phase !== 'result';
 
     const soundLabel = `音: ${store.soundOn ? 'オン' : 'オフ'}`;
-    setText(titleSound, soundLabel);
+    setText(settingsSound, soundLabel);
     setText(pausedSound, soundLabel);
 
     if (phase === 'title') {
       for (const [id, node] of bests) setText(node, bestLabel(store.best(id)));
+      if (look.animal !== shownAnimal) {
+        shownAnimal = look.animal;
+        animals.forEach((image, color) => { image.src = animalUrl(look.animal, color); });
+      }
+    } else if (phase === 'settings') {
+      for (const { key, value, node } of choices) {
+        const pressed = String(store.choice[key] === value);
+        if (node.getAttribute('aria-pressed') !== pressed) node.setAttribute('aria-pressed', pressed);
+      }
     } else if (phase === 'countdown') {
       setText(countdown, String(session.countdown));
     } else if (phase === 'result') {
@@ -117,6 +165,7 @@ export function createScreens(root: HTMLElement, actions: Actions) {
     }
 
     if (phase !== lastPhase) {
+      if (phase === 'settings') settings.scrollTop = 0;
       if (phase === 'paused') resume.focus({ preventScroll: true });
       if (phase === 'result') again.disabled = toTitle.disabled = true;
       lastPhase = phase;
