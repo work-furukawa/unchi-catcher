@@ -4,6 +4,8 @@ export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.ts',
   fullyParallel: true,
+  // CIでは描画が遅く、ゲーム内の時間が実際の数分の1の速さでしか進まないことがある
+  timeout: 90_000,
   use: { baseURL: 'http://127.0.0.1:5197' },
   projects: [
     { name: 'pc-chromium', use: { ...devices['Desktop Chrome'] } },

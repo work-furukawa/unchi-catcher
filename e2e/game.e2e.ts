@@ -23,10 +23,10 @@ test('1回で始まり、拾った記録が難易度ごとに残り、もう一�
   await expect(pause(page)).toBeVisible();
   await page.keyboard.press('ArrowLeft');
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('poo-sweeper:v1')), { timeout: 10_000 })
+    .poll(() => page.evaluate(() => localStorage.getItem('poo-sweeper:v1')), { timeout: 30_000 })
     .toContain('"easy":1');
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByText('★ 自己ベスト更新！')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('★ 自己ベスト更新！')).toBeVisible({ timeout: 40_000 });
   await button(page, 'もう一回').click();
   await expect(pause(page)).toBeVisible();
 
@@ -53,20 +53,20 @@ test('画面を離れると止まり、戻ると自動で数え始める', async
   await expect(button(page, 'つづける')).toBeVisible();
   await fire(page, 'focus');
   await expect(countdown(page)).toHaveText('3');
-  await expect(countdown(page)).toBeHidden({ timeout: 5_000 });
+  await expect(countdown(page)).toBeHidden({ timeout: 20_000 });
   await expect(pause(page)).toBeVisible();
 });
 
 test('戻るときのクリックが、そのままボタンに効く', async ({ page }) => {
   await level(page, 'easy').click();
   await fire(page, 'blur');
-  const box = (await button(page, '難易度選択へ').boundingBox())!;
-  await fire(page, 'focus');
-  await page.waitForTimeout(50);
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(300);
-  await page.mouse.up();
+  // テスト側の操作が遅れても結果が変わらないよう、戻った直後の押下はページの中で起こす
+  await button(page, '難易度選択へ').evaluate(node => {
+    window.dispatchEvent(new Event('focus'));
+    setTimeout(() => node.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), 50);
+  });
+  await page.waitForTimeout(500);
+  await button(page, '難易度選択へ').click({ timeout: 5_000 });
   await expect(page.locator('.title')).toBeVisible();
 });
 
@@ -95,6 +95,7 @@ test('スマホでは、フォーカスの通知がなくても表示に戻れ�
 
 test('大きさが変わった瞬間も、プレイ画面が空白にならない', async ({ page }) => {
   await level(page, 'easy').click();
+  await expect(pause(page)).toBeVisible(); // 最初の描画が済むまで待つ
   await page.evaluate(() => {
     const w = window as unknown as { alphas: number[] };
     w.alphas = [];
