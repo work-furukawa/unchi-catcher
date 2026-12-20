@@ -62,12 +62,17 @@ button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--ink); color: #fff; }
 button.quiet { border-color: transparent; background: none; }
 
+/* 背景は画面の端まで広げ、中身だけノッチなどを避ける */
 .screen {
-  position: absolute;
+  position: fixed;
   inset: 0;
   display: flex;
   overflow-y: auto;
-  padding: 16px;
+  padding:
+    calc(16px + env(safe-area-inset-top))
+    calc(16px + env(safe-area-inset-right))
+    calc(16px + env(safe-area-inset-bottom))
+    calc(16px + env(safe-area-inset-left));
   touch-action: pan-y;
 }
 /* 高さが足りないときも上が切れないよう、中央寄せは margin で行う */

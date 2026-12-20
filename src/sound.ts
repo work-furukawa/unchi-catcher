@@ -22,11 +22,11 @@ export function createSound(makeContext: () => AudioContext, isOn: () => boolean
   let context: AudioContext | null = null;
 
   /** ブラウザの制限により、タップやキー操作の中で呼ぶ必要がある */
-  function unlock(): void {
+  async function unlock(): Promise<void> {
     if (!isOn()) return;
     try {
       context ??= makeContext();
-      if (context.state !== 'running') context.resume().catch(() => {});
+      if (context.state !== 'running') await context.resume();
     } catch {
       // 音が出ないだけで、ゲームには影響しない
     }

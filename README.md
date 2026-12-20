@@ -19,7 +19,8 @@
 ```sh
 npm install
 npm run dev      # 開発用サーバー（スマホで確認するときは npm run dev -- --host）
-npm test         # 自動テスト
+npm test         # ルールなどの自動テスト
+npm run test:e2e # ブラウザでの自動テスト（初回は npx playwright install chromium webkit が必要）
 npm run build    # 公開用のファイルを dist/ に作成
 ```
 

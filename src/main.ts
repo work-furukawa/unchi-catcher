@@ -11,6 +11,9 @@ import { createSound } from './sound';
 import { loadSprites, type Sprites } from './sprites';
 import { createStore } from './storage';
 
+/** 画面に戻ってから自動で再開するまでの待ち時間。この間のボタン操作を優先する。 */
+const RESUME_DELAY_MS = 200;
+
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
 loadSprites().then(run, () => {
@@ -38,8 +41,7 @@ function run(sprites: Sprites): void {
     quit: () => session.quit(),
     toggleSound() {
       store.soundOn = !store.soundOn;
-      sound.unlock();
-      sound.play('catch');
+      void sound.unlock().then(() => sound.play('catch'));
     },
   });
 
@@ -63,7 +65,11 @@ function run(sprites: Sprites): void {
     page.setProperty('--pause-left', `${view.left + 239.5 * view.scale - 24}px`);
     page.setProperty('--pause-top', `${view.top + 27 * view.scale - 24}px`);
     scene.resize(view.width, view.height, window.devicePixelRatio);
-    if (game) slide.setColumnWidth(columnWidthPx(game.columns));
+    if (game) {
+      slide.setColumnWidth(columnWidthPx(game.columns));
+      // 大きさを変えるとCanvasが消えるため、次のフレームを待たずに描き直す
+      if (!stage.hidden) scene.draw(game, session.best, [], 0);
+    }
   }
 
   // --- 指とマウス ---
@@ -115,13 +121,32 @@ function run(sprites: Sprites): void {
   });
 
   // 音はタップやキー操作の中でしか有効にできない
-  for (const type of ['pointerup', 'keydown'] as const) window.addEventListener(type, sound.unlock);
+  for (const type of ['pointerup', 'keydown'] as const) window.addEventListener(type, () => void sound.unlock());
 
   // --- 画面を離れたとき ---
-  const leave = () => session.hide();
-  const comeBack = () => {
-    if (!document.hidden) session.show();
+  const isPhone = matchMedia('(pointer: coarse)');
+  let resumeTimer = 0;
+  let buttonPressedAt = -Infinity;
+
+  const leave = () => {
+    clearTimeout(resumeTimer);
+    buttonPressedAt = -Infinity;
+    session.hide();
   };
+  const comeBack = () => {
+    // PCでは、ウィンドウが見えていても別のアプリを操作中のことがある。
+    // スマホでは focus が届かない場合に備え、表示に戻っただけで再開する。
+    if (document.hidden || (!isPhone.matches && !document.hasFocus())) return;
+    // ボタンを押して戻ってきたときは、自動の再開よりそのボタンを優先する
+    if (performance.now() - buttonPressedAt < RESUME_DELAY_MS) return;
+    clearTimeout(resumeTimer);
+    resumeTimer = window.setTimeout(() => session.show(), RESUME_DELAY_MS);
+  };
+  window.addEventListener('pointerdown', e => {
+    if (!(e.target instanceof Element && e.target.closest('button'))) return;
+    buttonPressedAt = performance.now();
+    clearTimeout(resumeTimer);
+  });
   document.addEventListener('visibilitychange', () => (document.hidden ? leave() : comeBack()));
   window.addEventListener('blur', leave);
   window.addEventListener('focus', comeBack);
