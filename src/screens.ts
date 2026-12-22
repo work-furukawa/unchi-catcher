@@ -1,4 +1,5 @@
 import { ANIMAL_COLORS } from './art/animals';
+import logoUrl from './assets/logo.svg';
 import { columnsOf, DIFFICULTIES, type Difficulty } from './config';
 import { LOOK_OPTIONS, type Choice, type Look } from './look';
 import type { Phase, Session } from './session';
@@ -64,12 +65,10 @@ export function createScreens(root: HTMLElement, actions: Actions) {
     levels.append(level);
   }
   const openSettings = button('open-settings', '設定', actions.openSettings);
-  // section の中の footer はページのフッターとして読み上げられないため、role を付ける
-  const copyright = el('footer', 'copyright', '© 2026 work-furukawa');
-  copyright.setAttribute('role', 'contentinfo');
-  const title = el('section', 'screen title',
-    el('div', 'title-inner', el('h1', '', 'うんちキャッチャー'), ledge, levels, openSettings),
-    copyright);
+  const logo = picture(logoUrl);
+  logo.alt = '@艦長';
+  const heading = el('div', 'title-heading', logo, el('h1', '', 'うんちキャッチャー'));
+  const title = el('section', 'screen title', el('div', 'title-inner', heading, ledge, levels, openSettings));
 
   // 設定
   const close = button('primary', 'もどる', actions.closeSettings);
